@@ -2,6 +2,7 @@ package commands.teleop.demo;
 
 import com.qualcomm.hardware.dfrobot.HuskyLens;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -19,6 +20,8 @@ import commands.subsystems.drivebase.Drivebase;
  *   gamepad1 Y = switch mode: object tracking / color / face / tag (re-teach on the HuskyLens after switching)
  * When it loses the target it spins slowly for up to 6 s to find it, then stops. STOP always ends it.
  */
+// Off for competition (owner 11/28). Delete the @Disabled line to bring it back.
+@Disabled
 @TeleOp(name = "Demo: Husky Follow", group = "Demo")
 public class HuskyFollow extends LinearOpMode {
     private static final HuskyLens.Algorithm[] MODES = {

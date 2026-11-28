@@ -2,6 +2,7 @@ package commands.teleop.demo;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -22,6 +23,8 @@ import commands.subsystems.drivebase.Drivebase;
  * a command older than this OpMode run is ignored, gamepad1 B locks out the laptop until X, and the Driver Station
  * STOP button always wins. Any stick on gamepad1 also stops the laptop command and drives by hand.
  */
+// Off for competition (owner 11/28). Delete the @Disabled line to bring it back.
+@Disabled
 @TeleOp(name = "Demo: Laptop Drive", group = "Demo")
 public class LaptopDrive extends LinearOpMode {
     private static final File DIR = new File("/sdcard/FIRST/laptop");

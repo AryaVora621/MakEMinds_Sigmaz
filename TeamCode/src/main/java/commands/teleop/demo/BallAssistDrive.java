@@ -2,6 +2,7 @@ package commands.teleop.demo;
 
 import com.qualcomm.hardware.dfrobot.HuskyLens;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -17,6 +18,8 @@ import commands.subsystems.drivebase.Drivebase;
  *   right bumper held = slow mode (40 %)
  * With no ball in view the assist does nothing and you drive normally. STOP always ends it.
  */
+// Off for competition (owner 11/28). Delete the @Disabled line to bring it back.
+@Disabled
 @TeleOp(name = "Demo: Ball Assist Drive", group = "Demo")
 public class BallAssistDrive extends LinearOpMode {
     @Override
