@@ -234,8 +234,8 @@ public final class RobotSettings {
         // ---- hardware ----
         /** Config name of the transfer motor in the Robot Controller configuration. */
         public static String MOTOR_NAME = "transfer";
-        /** True reverses the motor direction (default FORWARD). */
-        public static boolean MOTOR_REVERSED = false;
+        /** True reverses the motor direction. Reversed because the transfer shares the intake's axle and must turn it the same way (bench test 2026-12-03). */
+        public static boolean MOTOR_REVERSED = true;
         /** True = BRAKE when power is 0; false = FLOAT (default). */
         public static boolean ZERO_POWER_BRAKE = false;
 
