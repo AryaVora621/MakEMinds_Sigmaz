@@ -284,7 +284,7 @@ public class Robot {
         if (!RobotSettings.AxonServo.FEEDBACK_CALIBRATED) w.add("AxonServo.FEEDBACK_CALIBRATED=false (feedback not trusted)");
         if (RobotSettings.Robot.USE_SHOOTER && RobotSettings.Turret.PERSIST_MAX_AGE_S == 300) w.add("Turret.PERSIST_MAX_AGE_S");
         if (RobotSettings.Robot.USE_FLOWER_MECH && RobotSettings.FlowerMech.FAULT_GRACE_S == 1.0) w.add("FlowerMech.FAULT_GRACE_S");
-        if (RobotSettings.Robot.USE_SHOOTER && RobotSettings.Flywheel.MOTOR_B_NAME.equals("flywheel2") && RobotSettings.Flywheel.MOTOR_B_REVERSED) w.add("Flywheel.MOTOR_B_NAME / MOTOR_B_REVERSED (second flywheel motor)");
+        if (RobotSettings.Robot.USE_SHOOTER && RobotSettings.Flywheel.MOTOR_B_NAME.equals("shooterB") && RobotSettings.Flywheel.MOTOR_B_REVERSED) w.add("Flywheel.MOTOR_REVERSED / MOTOR_B_REVERSED (run Shooter Direction Test)");
         if (RobotSettings.Robot.USE_FLOWER_MECH && RobotSettings.FlowerMech.A_DEPLOY_DEG == 120) w.add("FlowerMech deploy angles/dwell");
         if (RobotSettings.Robot.USE_GATE && RobotSettings.Gate.OPEN_DEG == 90) w.add("Gate.OPEN_DEG/CLOSED_DEG");
         if (RobotSettings.Robot.USE_SHOOTER && RobotSettings.Turret.ASSUMED_SPEED_DEG_PER_S == 250) w.add("Turret.ASSUMED_SPEED_DEG_PER_S (measure turret speed)");
