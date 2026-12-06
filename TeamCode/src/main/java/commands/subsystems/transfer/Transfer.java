@@ -5,27 +5,26 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import robot.RobotSettings;
 
 /** Single-motor transfer that runs forward or backward. */
 public class Transfer {
     private final DcMotorEx motor;
 
     public Transfer(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, RobotSettings.Transfer.MOTOR_NAME);
-        motor.setDirection(RobotSettings.Transfer.MOTOR_REVERSED
+        motor = hardwareMap.get(DcMotorEx.class, TransferTunables.MOTOR_NAME);
+        motor.setDirection(TransferTunables.MOTOR_REVERSED
                 ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        motor.setZeroPowerBehavior(RobotSettings.Transfer.ZERO_POWER_BRAKE
+        motor.setZeroPowerBehavior(TransferTunables.ZERO_POWER_BRAKE
                 ? DcMotor.ZeroPowerBehavior.BRAKE : DcMotor.ZeroPowerBehavior.FLOAT);
     }
 
     public void forward() {
-        motor.setPower(RobotSettings.Transfer.POWER);
+        motor.setPower(TransferTunables.POWER);
     }
 
     public void backward() {
-        motor.setPower(-RobotSettings.Transfer.POWER);
+        motor.setPower(-TransferTunables.POWER);
     }
 
     public void stop() {

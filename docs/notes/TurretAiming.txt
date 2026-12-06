@@ -1,0 +1,35 @@
+/** ::: Read the five-step pipeline in this header; the code below follows it.
+public enum ShotSource ::: Two ways to get a shot: PHYSICS (compute) or TABLE (measured).
+/** Result of one aiming ::: Everything one solve produces. The comments on each field are the glossary for the telemetry.
+void addReason ::: Collects several problem descriptions separated by "; ".
+/** One short hardware-free ::: The "shot status" line you see on telemetry.
+/** ::: Inputs of the solve.
+public static Solution solve ::: THE AIMING FUNCTION, run every loop. No hardware.
+Solution s = new Solution ::: The target: x of your alliance's hive, y of the raised cell.
+if (ShooterTunables.USE_LATENCY ::: Step 1, latency compensation: predict where the robot will be `LATENCY_S` from now.
+double phiDeg ::: phi = turret angle needed, before limits.
+if (ShooterTunables.SHOT_SOURCE ::: TABLE branch: straight-line distance and bearing from the ROBOT CENTRE, RPM looked up. No pivot offset, no motion lead.
+phiDeg = Math.toDegrees(wrapRadians ::: Turret angle = field bearing minus robot heading.
+} else { ::: PHYSICS branch.
+boolean moving ::: Only treat the robot as moving above a minimum speed, so sensor noise does not wobble the aim.
+in.x = x ::: Fill the solver input: pose and velocity (zeroed when stationary).
+in.pivotOffsetX ::: Where the turret pivot is, ball exit height, and the 3D target.
+// Fixed launch elevation ::: No hood, so the elevation is given and the solver finds the speed.
+if (!r.ok) { ::: No mathematical solution: report why and mark unreachable.
+s.ok = true ::: Copy results; convert launch speed to flywheel RPM.
+// The ball must travel ::: Rebuild the ball's 3D velocity when it arrives: horizontal ground velocity plus vertical velocity after gravity.
+double[] n = ::: Dot product with the opening's outward normal. Positive or zero means it would hit the back of the cell.
+if (hasTurret) { ::: Turret handling.
+if (ShooterTunables.USE_VISION_TRIM ::: Step 4, camera trim: sign * gain * tx, limited to a few degrees.
+double lo = TurretLimits.min ::: Soft limits.
+double best = Double.NaN ::: Step 5: angles that differ by 360 are the same direction. Keep the one inside limits closest to where the turret is now.
+if (Double.isNaN(best)) { ::: None fits: park at the nearer limit and mark unreachable.
+} else { ::: Otherwise reachable.
+s.turretAngleDeg = 0 ::: Without a turret nothing limits the angle; the chassis must be pointed by the driver.
+double maxRpm ::: Sanity checks on RPM: too high...
+if (!(s.rpm > 0) ::: ...not a number or not positive...
+if (s.rpm > 0 && s.rpm < ::: ...or below the flywheel's minimum (it would overshoot).
+if (rpmTooHigh ::: Any of these blocks firing.
+/** Ball launch speed ::: Speed to RPM: wheel surface speed is 2*pi*R*RPM/60, the ball gets only a fraction (efficiency) of it. RPM_SCALE is your final calibration knob.
+/** Wraps an angle in radians ::: Same wrapping as the solver.
+/** Smallest signed difference ::: Shortest angular distance in degrees.

@@ -1,5 +1,8 @@
 package commands.teleop.demo;
 
+import commands.subsystems.flywheel.FlywheelTunables;
+import commands.subsystems.odom_pods.OdometryTunables;
+import commands.subsystems.turret.TurretTunables;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -9,11 +12,10 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import commands.subsystems.flywheel.Flywheel;
 import commands.subsystems.turret.Turret;
 import commands.subsystems.turret.TurretLimits;
-import robot.RobotSettings;
 
 /**
  * The "show it off" OpMode: one press of A runs a 12 s scripted show while the Pinpoint pose stays on screen.
- * The robot does not drive. Each piece skips cleanly if its hardware is missing.
+ * The robot does not drive. Each piece skips cleanly if switched off or its hardware is missing.
  *
  *   0-10 s   turret sweeps left and right through the middle (+/- 25 deg, inside the soft limits)
  *   2-5 s    flywheel ramps to the peak rpm, holds to 8 s, ramps back to 0 by 11 s
@@ -34,28 +36,32 @@ public class ShowcaseDemo extends LinearOpMode {
         GoBildaPinpointDriver pin = DemoPinpoint.open(hardwareMap);
         Turret turret = null;
         String turretMsg = "ok";
-        try {
-            boolean a = hardwareMap.tryGet(Servo.class, RobotSettings.Turret.SERVO_A_NAME) != null;
-            boolean b = hardwareMap.tryGet(Servo.class, RobotSettings.Turret.SERVO_B_NAME) != null;
+        if (!TurretTunables.ENABLED) {
+            turretMsg = "switched off (TurretTunables.ENABLED = false)";
+        } else try {
+            boolean a = hardwareMap.tryGet(Servo.class, TurretTunables.SERVO_A_NAME) != null;
+            boolean b = hardwareMap.tryGet(Servo.class, TurretTunables.SERVO_B_NAME) != null;
             if (a && b) turret = new Turret(hardwareMap);
-            else turretMsg = "NOT FOUND:" + (a ? "" : " \"" + RobotSettings.Turret.SERVO_A_NAME + "\"") + (b ? "" : " \"" + RobotSettings.Turret.SERVO_B_NAME + "\"");
+            else turretMsg = "NOT FOUND:" + (a ? "" : " \"" + TurretTunables.SERVO_A_NAME + "\"") + (b ? "" : " \"" + TurretTunables.SERVO_B_NAME + "\"");
         } catch (RuntimeException e) {
             turret = null;
             turretMsg = "NOT AVAILABLE (" + e.getMessage() + ")";
         }
         Flywheel fw = null;
         String fwMsg = "ok";
-        try {
+        if (!FlywheelTunables.ENABLED) {
+            fwMsg = "switched off (FlywheelTunables.ENABLED = false)";
+        } else try {
             fw = new Flywheel(hardwareMap);
-            if (!fw.hasMotorB()) fwMsg = "motor B \"" + RobotSettings.Flywheel.MOTOR_B_NAME + "\" NOT FOUND, running on A only";
+            if (!fw.hasMotorB()) fwMsg = "motor B \"" + FlywheelTunables.MOTOR_B_NAME + "\" NOT FOUND, running on A only";
         } catch (RuntimeException e) {
-            fwMsg = "NOT FOUND: \"" + RobotSettings.Flywheel.MOTOR_NAME + "\"";
+            fwMsg = "NOT FOUND: \"" + FlywheelTunables.MOTOR_NAME + "\"";
         }
         double span = Math.min(SPAN_DEG, Math.min(Math.abs(TurretLimits.min()), Math.abs(TurretLimits.max())));
         double peak = 3000;
         double maxPeak = Math.min(4000, Flywheel.HARD_MAX_RPM);
         while (!isStarted() && !isStopRequested()) {
-            telemetry.addData("Pinpoint", pin == null ? "NOT FOUND: \"" + RobotSettings.Odometry.HARDWARE_NAME + "\"" : "found");
+            telemetry.addData("Pinpoint", pin == null ? "NOT FOUND: \"" + OdometryTunables.HARDWARE_NAME + "\"" : "found");
             telemetry.addData("Turret", turret == null ? turretMsg : "found");
             telemetry.addData("Flywheel", fwMsg);
             telemetry.addLine("PLAY, then A runs the 12 s show. B stops everything. Keep clear of the wheel and turret.");
@@ -110,7 +116,7 @@ public class ShowcaseDemo extends LinearOpMode {
                 }
                 telemetry.addData("peak rpm (dpad up/down)", "%.0f", peak);
                 if (pin == null) {
-                    telemetry.addData("Pinpoint", "NOT FOUND: \"" + RobotSettings.Odometry.HARDWARE_NAME + "\" (skipped)");
+                    telemetry.addData("Pinpoint", "NOT FOUND: \"" + OdometryTunables.HARDWARE_NAME + "\" (skipped)");
                 } else {
                     pin.update();
                     telemetry.addData("pose x / y (in), heading (deg)", "%.1f / %.1f, %.1f", DemoPinpoint.x(pin), DemoPinpoint.y(pin), Math.toDegrees(DemoPinpoint.headingRad(pin)));

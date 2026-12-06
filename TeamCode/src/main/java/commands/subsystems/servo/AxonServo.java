@@ -5,22 +5,21 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import robot.RobotSettings;
 
 /**
  * Axon servo in positional mode with optional analog absolute-encoder feedback.
- * All angles are in the "commanded frame": degrees of servo travel, 0..RobotSettings.AxonServo.TRAVEL_DEG, matching the
+ * All angles are in the "commanded frame": degrees of servo travel, 0..AxonServoTunables.TRAVEL_DEG, matching the
  * servo position 0..1. Call {@link #update()} every loop; nothing is written to the servo until
  * the first update(), so the mechanism moves on that first call.
  *
  * UNVERIFIED assumption: the feedback wire is mounted so its angle increases with commanded
- * position when not reversed; when reversed it is mirrored (raw -> RobotSettings.AxonServo.TRAVEL_DEG - raw). Confirm on the robot.
+ * position when not reversed; when reversed it is mirrored (raw -> AxonServoTunables.TRAVEL_DEG - raw). Confirm on the robot.
  *
  * Stall detection only runs once the slewed command has reached the target, so a stall in the
  * middle of a slew is detected only after the slew ends.
  */
 public class AxonServo {
-    // Tunable values (feedback scaling, travel, PWM, slew, stall, calibration) live in robot.RobotSettings.AxonServo.
+    // Tunable values (feedback scaling, travel, PWM, slew, stall, calibration) live in commands.subsystems.servo.AxonServoTunables.
 
     private final Servo servo;
     private final AnalogInput analog; // null = no feedback
@@ -44,7 +43,7 @@ public class AxonServo {
     public AxonServo(HardwareMap hw, String servoName, String analogName) {
         servo = hw.get(Servo.class, servoName);
         if (servo instanceof PwmControl) {
-            ((PwmControl) servo).setPwmRange(new PwmControl.PwmRange(RobotSettings.AxonServo.PWM_MIN_US, RobotSettings.AxonServo.PWM_MAX_US));
+            ((PwmControl) servo).setPwmRange(new PwmControl.PwmRange(AxonServoTunables.PWM_MIN_US, AxonServoTunables.PWM_MAX_US));
         }
         AnalogInput a = null;
         if (analogName != null) {
@@ -62,10 +61,10 @@ public class AxonServo {
         servo.setDirection(reversed ? Servo.Direction.REVERSE : Servo.Direction.FORWARD);
     }
 
-    /** Sets the target in degrees, clamped to [0, RobotSettings.AxonServo.TRAVEL_DEG]. NaN is ignored. */
+    /** Sets the target in degrees, clamped to [0, AxonServoTunables.TRAVEL_DEG]. NaN is ignored. */
     public void setTargetDeg(double deg) {
         if (Double.isNaN(deg)) return;
-        double t = AxonServoMath.clamp(deg, 0, RobotSettings.AxonServo.TRAVEL_DEG);
+        double t = AxonServoMath.clamp(deg, 0, AxonServoTunables.TRAVEL_DEG);
         if (t != targetDeg) targetChangedNanos = System.nanoTime();
         targetDeg = t;
     }
@@ -79,9 +78,9 @@ public class AxonServo {
         return AxonServoMath.effectivePosition(feedbackTrusted(), measuredDeg, commandDeg);
     }
 
-    /** True only if feedback exists and RobotSettings.AxonServo.FEEDBACK_CALIBRATED is set; otherwise the commanded angle is used. */
+    /** True only if feedback exists and AxonServoTunables.FEEDBACK_CALIBRATED is set; otherwise the commanded angle is used. */
     public boolean feedbackTrusted() {
-        return hasFeedback() && RobotSettings.AxonServo.FEEDBACK_CALIBRATED;
+        return hasFeedback() && AxonServoTunables.FEEDBACK_CALIBRATED;
     }
 
     public boolean atTarget(double tolDeg) {
@@ -103,7 +102,7 @@ public class AxonServo {
         return offsetDeg;
     }
 
-    /** Forgets the recorded offset so calibration runs again at the next settle (if RobotSettings.AxonServo.FEEDBACK_CALIBRATE). */
+    /** Forgets the recorded offset so calibration runs again at the next settle (if AxonServoTunables.FEEDBACK_CALIBRATE). */
     public void recalibrate() {
         calibrated = false;
         offsetDeg = 0;
@@ -117,27 +116,27 @@ public class AxonServo {
     /** Call every loop: reads feedback, slews the command, writes the servo, updates stall state. */
     public void update() {
         long now = System.nanoTime();
-        double dt = AxonServoMath.capDt((now - lastNanos) / 1e9, RobotSettings.AxonServo.MAX_DT_S);
+        double dt = AxonServoMath.capDt((now - lastNanos) / 1e9, AxonServoTunables.MAX_DT_S);
         lastNanos = now;
 
         double framed = Double.NaN;
         if (hasFeedback()) {
-            rawDeg = AxonServoMath.voltageToDeg(analog.getVoltage(), RobotSettings.AxonServo.FEEDBACK_V_MIN, RobotSettings.AxonServo.FEEDBACK_V_MAX,
-                    RobotSettings.AxonServo.FEEDBACK_FULL_SCALE_DEG);
-            framed = reversed ? AxonServoMath.wrap360(RobotSettings.AxonServo.TRAVEL_DEG - rawDeg) : rawDeg;
-            measuredDeg = AxonServoMath.recenter(framed, offsetDeg, RobotSettings.AxonServo.TRAVEL_DEG);
+            rawDeg = AxonServoMath.voltageToDeg(analog.getVoltage(), AxonServoTunables.FEEDBACK_V_MIN, AxonServoTunables.FEEDBACK_V_MAX,
+                    AxonServoTunables.FEEDBACK_FULL_SCALE_DEG);
+            framed = reversed ? AxonServoMath.wrap360(AxonServoTunables.TRAVEL_DEG - rawDeg) : rawDeg;
+            measuredDeg = AxonServoMath.recenter(framed, offsetDeg, AxonServoTunables.TRAVEL_DEG);
         }
 
         if (!started) { // unknown start position: seed from feedback if slewing, else jump to target
             started = true;
-            commandDeg = (feedbackTrusted() && !Double.isNaN(measuredDeg) && RobotSettings.AxonServo.SLEW_DEG_PER_S > 0)
-                    ? AxonServoMath.clamp(measuredDeg, 0, RobotSettings.AxonServo.TRAVEL_DEG) : targetDeg;
+            commandDeg = (feedbackTrusted() && !Double.isNaN(measuredDeg) && AxonServoTunables.SLEW_DEG_PER_S > 0)
+                    ? AxonServoMath.clamp(measuredDeg, 0, AxonServoTunables.TRAVEL_DEG) : targetDeg;
         }
         double prevCommand = commandDeg;
-        commandDeg = RobotSettings.AxonServo.SLEW_DEG_PER_S > 0
-                ? AxonServoMath.slewStep(commandDeg, targetDeg, RobotSettings.AxonServo.SLEW_DEG_PER_S * dt) : targetDeg;
+        commandDeg = AxonServoTunables.SLEW_DEG_PER_S > 0
+                ? AxonServoMath.slewStep(commandDeg, targetDeg, AxonServoTunables.SLEW_DEG_PER_S * dt) : targetDeg;
         if (commandDeg != prevCommand) commandChangedNanos = now;
-        double pos = AxonServoMath.degToPosition(commandDeg, RobotSettings.AxonServo.TRAVEL_DEG);
+        double pos = AxonServoMath.degToPosition(commandDeg, AxonServoTunables.TRAVEL_DEG);
         if (!Double.isNaN(pos) && pos != lastWritten) {
             servo.setPosition(pos);
             lastWritten = pos;
@@ -146,19 +145,19 @@ public class AxonServo {
 
         // Calibration: command at target and feedback still for the settle time.
         // A NaN reading restarts the settle timer, so the offset can never be recorded as NaN.
-        if (!AxonServoMath.feedbackStill(framed, lastFramed, RobotSettings.AxonServo.CALIBRATE_STABLE_DEG)
+        if (!AxonServoMath.feedbackStill(framed, lastFramed, AxonServoTunables.CALIBRATE_STABLE_DEG)
                 || commandDeg != targetDeg || commandDeg != prevCommand) {
             stableSinceNanos = now;
         }
         lastFramed = framed;
-        if (RobotSettings.AxonServo.FEEDBACK_CALIBRATE && !calibrated && (now - stableSinceNanos) / 1e6 > RobotSettings.AxonServo.CALIBRATE_SETTLE_MS) {
+        if (AxonServoTunables.FEEDBACK_CALIBRATE && !calibrated && (now - stableSinceNanos) / 1e6 > AxonServoTunables.CALIBRATE_SETTLE_MS) {
             offsetDeg = AxonServoMath.wrap180(framed - commandDeg);
             calibrated = true;
-            measuredDeg = AxonServoMath.recenter(framed, offsetDeg, RobotSettings.AxonServo.TRAVEL_DEG);
+            measuredDeg = AxonServoMath.recenter(framed, offsetDeg, AxonServoTunables.TRAVEL_DEG);
         }
 
         boolean outOfTol = AxonServoMath.outOfTolerance(feedbackTrusted(), commandDeg, targetDeg,
-                measuredDeg, RobotSettings.AxonServo.STALL_TOLERANCE_DEG);
+                measuredDeg, AxonServoTunables.STALL_TOLERANCE_DEG);
         if (!outOfTol) {
             outOfTolSinceNanos = -1;
             stalled = false;
@@ -166,7 +165,7 @@ public class AxonServo {
             if (outOfTolSinceNanos < 0) outOfTolSinceNanos = now;
             // The command and target must also have been constant for the whole timeout.
             long since = Math.max(outOfTolSinceNanos, Math.max(commandChangedNanos, targetChangedNanos));
-            stalled = (now - since) / 1e6 > RobotSettings.AxonServo.STALL_TIMEOUT_MS;
+            stalled = (now - since) / 1e6 > AxonServoTunables.STALL_TIMEOUT_MS;
         }
     }
 }

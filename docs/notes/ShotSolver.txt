@@ -1,0 +1,43 @@
+/** ::: The model: parabola, no air drag, robot velocity added to ball velocity. Everything reduces to finding the flight time T.
+private ShotSolver() ::: Utility class. G is gravity in inches per second squared.
+/** What extra requirement ::: Four ways to pin down one shot. This robot uses HOOD_ANGLE (fixed elevation).
+public enum Arc ::: Some problems have a flat and a lofted answer.
+/** Robot state and target ::: Inputs.
+/** Result of a solve ::: Outputs. `landingErrorIn` is a self-check.
+public static Result solve ::: THE SOLVER.
+double c = Math.cos ::: Rotate the turret pivot offset from robot frame into field frame and add it to the robot position.
+double vsx = ::: Pivot velocity = robot velocity plus the extra speed from spinning (omega cross offset).
+double dx = p.targetX ::: Horizontal offset and distance to target, and height h = target height minus exit height.
+out.pivotX ::: Record them.
+double vs2 ::: Terms used by the polynomials: speed squared, distance dot velocity, distance squared. `cand` collects candidate flight times.
+case ENTRY_ANGLE: { ::: Entry-angle mode: reject silly inputs.
+double w = 2.0 * ::: Closed form: T = sqrt(2 (h + d tan(entry)) / g).
+case HOOD_ANGLE: { ::: FIXED ELEVATION mode, used on this robot.
+double t2 = ::: The equation (h + g T^2/2)^2 = tan^2(angle) * |D - v T|^2, rearranged into a quartic in T. Keep roots where the launch goes upward.
+if (cand.isEmpty()) { ::: No root: for example the target is higher than this angle can ever reach from this distance.
+case SPEED: { ::: Given launch speed: another quartic.
+if (cand.isEmpty()) { ::: Too slow: compute and report the minimum speed that would work.
+case MIN_SPEED: ::: Slowest possible shot.
+int before = cand.size ::: Remember how many solutions there were.
+if (!p.allowRising) { ::: Keep only shots that are FALLING when they reach the target (g T^2/2 > h).
+if (cand.isEmpty()) { ::: All rising: reject.
+if ((mode == Mode.SPEED ::: Notes when only one arc is left.
+double t = (arc == Arc.LOW ::: Choose low (shortest T) or high arc.
+double uhx = ::: Recover the launch velocity: horizontal = D/T minus robot velocity (this subtraction IS shooting on the move); vertical from the height equation.
+out.flightTimeS = t ::: Speed, elevation, field direction, turret angle and entry angle.
+// Independent forward ::: Self-check: simulate the ball forward from these numbers...
+if (disc >= 0) { ::: ...find when it crosses target height and measure the miss.
+/** Wraps an angle to (-pi, pi] ::: Normalise an angle (note: the code actually returns [-pi, pi)).
+/** Flight time of the slowest ::: Minimum-speed flight time...
+for (int i = 0; i < 200 ::: ...found by bisection: halve the interval until it cannot shrink.
+private static double qMin ::: The function being solved.
+/** Real roots of x^3 ::: Cubic solver: finds where the quartic's slope is zero.
+if (disc > 0) { ::: One real root (Cardano's formula).
+double r = 2 * ::: Three real roots (trigonometric form).
+/** Positive real roots ::: Quartic solver, robust rather than clever.
+double bound = ::: An upper bound beyond which no root can exist, plus the turning points of the curve.
+List<Double> pts ::: Between neighbouring turning points the curve is monotonic, so each interval has at most one root.
+for (int i = 0; i < pts.size() ::: Check each interval for a sign change...
+} else if (flo * fhi < 0) { ::: ...and bisect to the root.
+for (double t : crit) { ::: Also catch "grazing" roots that touch zero without crossing, avoiding duplicates.
+private static double quartic ::: Evaluate the polynomial (Horner form).

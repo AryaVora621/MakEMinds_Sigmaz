@@ -1,0 +1,22 @@
+/** ::: Drives a 24 in square using the Pinpoint, with several safety aborts. A good odometry test: look at the closing error.
+@TeleOp(name ::: Listed as "Demo: Drive Square".
+private static final double SIDE_IN ::: The demo's own controller settings: gains, power floor and timeouts.
+private enum State ::: Idle, running, done or aborted.
+public void runOpMode ::: Open the Pinpoint and drive motors, remembering any error.
+double cap = 0.25 ::: Power cap. Wait for PLAY while showing what was found.
+State state = ::: State for the square: corner number and several timers.
+try { ::: Main loop starts.
+double dt = Math.min ::: Time step and fresh pose.
+if (gamepad1.dpad_up && !upWas) ::: D-pad changes the power cap.
+if (gamepad1.b && state ::: B stops; X resets.
+if (gamepad1.a && !aWas ::: A zeroes the pose and starts.
+cmd[0] = cmd[1] ::: Default command zero; look up the current target corner.
+if (!DemoPinpoint.finite ::: Abort on a bad pose or unhealthy Pinpoint.
+double err = Math.hypot ::: Distance to the corner.
+if (err <= TOL_IN) { ::: Inside tolerance long enough: next corner, or finish and record the error.
+} else { ::: Otherwise compute a P-controller command toward the corner.
+double power = Math.max ::: Stuck detection: over each time window, did the pose move while power was applied?
+if (state == State.RUNNING && stuckS ::: Abort if stuck or a leg takes too long.
+if (state != State.RUNNING) { ::: Send the command (zero unless running).
+telemetry.addData("state" ::: Status, including CLOSING ERROR when finished.
+} finally { ::: Stop motors.

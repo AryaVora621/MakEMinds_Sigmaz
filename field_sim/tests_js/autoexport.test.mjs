@@ -113,8 +113,8 @@ test('mirror-free: coordinates are emitted exactly as given for both alliances',
   const r = exportAutoJava(base({ type: 'follow', path: 'a' }, { alliance: 'red' }), { className: 'R' });
   const bl = exportAutoJava(base({ type: 'follow', path: 'a' }), { className: 'R' });
   assert.match(r, /new Pose\(24\.0, 120\.0, Math\.toRadians\(90\)\)/);
-  assert.match(r, /Robot\.ALLIANCE = Alliance\.RED/);
-  assert.match(bl, /Robot\.ALLIANCE = Alliance\.BLUE/);
+  assert.match(r, /RobotTunables.ALLIANCE = Alliance\.RED/);
+  assert.match(bl, /RobotTunables.ALLIANCE = Alliance\.BLUE/);
   assert.equal(r.replace(/RED/g, 'BLUE').replace(/red/g, 'blue'), bl);
 });
 

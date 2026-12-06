@@ -1,5 +1,6 @@
 package commands.teleop.demo;
 
+import commands.subsystems.odom_pods.OdometryTunables;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -8,7 +9,6 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 
-import robot.RobotSettings;
 
 /**
  * Live Pinpoint odometry readout. Moves nothing (no motors are touched), so it is safe anywhere.
@@ -19,7 +19,7 @@ import robot.RobotSettings;
  *
  * Quick checks: push the robot 24 in straight forward, x must read about +24 and y about 0. Push it left, y must
  * go positive. Turn it 90 degrees counter-clockwise, heading must read about +90. A wrong sign means the pod
- * encoder direction in RobotSettings.Odometry is flipped; a heading that creeps while still means a bad IMU calibration.
+ * encoder direction in OdometryTunables is flipped; a heading that creeps while still means a bad IMU calibration.
  */
 @TeleOp(name = "Demo: Pinpoint Dashboard", group = "Demo")
 public class PinpointDashboard extends LinearOpMode {
@@ -29,7 +29,7 @@ public class PinpointDashboard extends LinearOpMode {
         GoBildaPinpointDriver pin = DemoPinpoint.open(hardwareMap);
         while (!isStarted() && !isStopRequested()) {
             if (pin == null) {
-                telemetry.addData("Pinpoint", "NOT FOUND: config name \"%s\" (RobotSettings.Odometry.HARDWARE_NAME)", RobotSettings.Odometry.HARDWARE_NAME);
+                telemetry.addData("Pinpoint", "NOT FOUND: config name \"%s\" (OdometryTunables.HARDWARE_NAME)", OdometryTunables.HARDWARE_NAME);
             } else {
                 pin.update();
                 telemetry.addData("Pinpoint", "found, status %s", pin.getDeviceStatus());
@@ -43,7 +43,7 @@ public class PinpointDashboard extends LinearOpMode {
         double lastX = Double.NaN, lastY = Double.NaN, dist = 0;
         while (opModeIsActive()) {
             if (pin == null) {
-                telemetry.addData("Pinpoint", "NOT FOUND: \"%s\". Check the name in the robot config and RobotSettings.Odometry.HARDWARE_NAME", RobotSettings.Odometry.HARDWARE_NAME);
+                telemetry.addData("Pinpoint", "NOT FOUND: \"%s\". Check the name in the robot config and OdometryTunables.HARDWARE_NAME", OdometryTunables.HARDWARE_NAME);
                 telemetry.update();
                 sleep(50);
                 continue;
@@ -75,8 +75,8 @@ public class PinpointDashboard extends LinearOpMode {
             telemetry.addData("raw pod ticks X (parallel) / Y (perpendicular)", "%d / %d", pin.getEncoderX(), pin.getEncoderY());
             telemetry.addData("pinpoint loop (Hz / us)", "%.0f / %d", pin.getFrequency(), pin.getLoopTime());
             telemetry.addData("pod offsets in use (in)", "parallel %.2f, perpendicular %.2f%s",
-                    RobotSettings.Odometry.PARALLEL_POD_OFFSET_IN, RobotSettings.Odometry.PERPENDICULAR_POD_OFFSET_IN,
-                    RobotSettings.Odometry.PARALLEL_POD_OFFSET_IN == 0 && RobotSettings.Odometry.PERPENDICULAR_POD_OFFSET_IN == 0 ? "  (both 0 = unmeasured PLACEHOLDER)" : "");
+                    OdometryTunables.PARALLEL_POD_OFFSET_IN, OdometryTunables.PERPENDICULAR_POD_OFFSET_IN,
+                    OdometryTunables.PARALLEL_POD_OFFSET_IN == 0 && OdometryTunables.PERPENDICULAR_POD_OFFSET_IN == 0 ? "  (both 0 = unmeasured PLACEHOLDER)" : "");
             telemetry.addLine("A zero pose | Y recalibrate IMU (still) | B zero distance");
             telemetry.update();
         }

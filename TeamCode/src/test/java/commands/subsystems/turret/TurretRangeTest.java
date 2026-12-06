@@ -1,5 +1,6 @@
 package commands.subsystems.turret;
 
+import commands.subsystems.servo.AxonServoTunables;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -16,21 +17,21 @@ public class TurretRangeTest {
 
     @Before
     public void save() {
-        savedMin = robot.RobotSettings.TurretLimits.MIN_ANGLE_DEG;
-        savedMax = robot.RobotSettings.TurretLimits.MAX_ANGLE_DEG;
-        savedCenter = robot.RobotSettings.Turret.CENTER_SERVO_DEG;
-        savedRev = robot.RobotSettings.Turret.TURRET_REVERSED;
-        savedTravel = robot.RobotSettings.AxonServo.TRAVEL_DEG;
-        robot.RobotSettings.AxonServo.TRAVEL_DEG = 255;
+        savedMin = commands.subsystems.turret.TurretTunables.MIN_ANGLE_DEG;
+        savedMax = commands.subsystems.turret.TurretTunables.MAX_ANGLE_DEG;
+        savedCenter = commands.subsystems.turret.TurretTunables.CENTER_SERVO_DEG;
+        savedRev = commands.subsystems.turret.TurretTunables.TURRET_REVERSED;
+        savedTravel = commands.subsystems.servo.AxonServoTunables.TRAVEL_DEG;
+        commands.subsystems.servo.AxonServoTunables.TRAVEL_DEG = 255;
     }
 
     @After
     public void restore() {
-        robot.RobotSettings.TurretLimits.MIN_ANGLE_DEG = savedMin;
-        robot.RobotSettings.TurretLimits.MAX_ANGLE_DEG = savedMax;
-        robot.RobotSettings.Turret.CENTER_SERVO_DEG = savedCenter;
-        robot.RobotSettings.Turret.TURRET_REVERSED = savedRev;
-        robot.RobotSettings.AxonServo.TRAVEL_DEG = savedTravel;
+        commands.subsystems.turret.TurretTunables.MIN_ANGLE_DEG = savedMin;
+        commands.subsystems.turret.TurretTunables.MAX_ANGLE_DEG = savedMax;
+        commands.subsystems.turret.TurretTunables.CENTER_SERVO_DEG = savedCenter;
+        commands.subsystems.turret.TurretTunables.TURRET_REVERSED = savedRev;
+        commands.subsystems.servo.AxonServoTunables.TRAVEL_DEG = savedTravel;
     }
 
     @Test
@@ -48,23 +49,23 @@ public class TurretRangeTest {
 
     @Test
     public void limitsAreTheTighterOfSoftLimitAndServoTravel() {
-        robot.RobotSettings.Turret.CENTER_SERVO_DEG = 127.5;
-        robot.RobotSettings.Turret.TURRET_REVERSED = false;
-        robot.RobotSettings.TurretLimits.MIN_ANGLE_DEG = -125;
-        robot.RobotSettings.TurretLimits.MAX_ANGLE_DEG = 125;
-        assertEquals(robot.RobotSettings.TurretLimits.MIN_ANGLE_DEG, TurretLimits.min(), 0);
-        assertEquals(robot.RobotSettings.TurretLimits.MAX_ANGLE_DEG, TurretLimits.max(), 0);
+        commands.subsystems.turret.TurretTunables.CENTER_SERVO_DEG = 127.5;
+        commands.subsystems.turret.TurretTunables.TURRET_REVERSED = false;
+        commands.subsystems.turret.TurretTunables.MIN_ANGLE_DEG = -125;
+        commands.subsystems.turret.TurretTunables.MAX_ANGLE_DEG = 125;
+        assertEquals(commands.subsystems.turret.TurretTunables.MIN_ANGLE_DEG, TurretLimits.min(), 0);
+        assertEquals(commands.subsystems.turret.TurretTunables.MAX_ANGLE_DEG, TurretLimits.max(), 0);
         assertEquals(-125, Turret.minAngle(), 1e-9);
         assertEquals(125, Turret.maxAngle(), 1e-9);
         // Soft limits set wider than the servo travel must not let the target leave the servo travel.
-        robot.RobotSettings.TurretLimits.MIN_ANGLE_DEG = -180;
-        robot.RobotSettings.TurretLimits.MAX_ANGLE_DEG = 180;
+        commands.subsystems.turret.TurretTunables.MIN_ANGLE_DEG = -180;
+        commands.subsystems.turret.TurretTunables.MAX_ANGLE_DEG = 180;
         assertEquals(-127.5, Turret.minAngle(), 1e-9);
         assertEquals(127.5, Turret.maxAngle(), 1e-9);
         // An off-centre servo zero narrows one side.
-        robot.RobotSettings.TurretLimits.MIN_ANGLE_DEG = -125;
-        robot.RobotSettings.TurretLimits.MAX_ANGLE_DEG = 125;
-        robot.RobotSettings.Turret.CENTER_SERVO_DEG = 100;
+        commands.subsystems.turret.TurretTunables.MIN_ANGLE_DEG = -125;
+        commands.subsystems.turret.TurretTunables.MAX_ANGLE_DEG = 125;
+        commands.subsystems.turret.TurretTunables.CENTER_SERVO_DEG = 100;
         assertEquals(-100, Turret.minAngle(), 1e-9);
         assertEquals(125, Turret.maxAngle(), 1e-9);
     }

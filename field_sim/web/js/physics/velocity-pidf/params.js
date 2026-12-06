@@ -114,14 +114,14 @@ export function mergeParams(overrides = {}) {
 
 const GM0 = 'https://gm0.org/en/latest/docs/software/concepts/control-loops.html';
 const UNV5203 = '[UNVERIFIED] goBILDA 5203 1:1 6000rpm product-page recollection, datasheet not found';
-const FLY_J = 'TeamCode/src/main/java/robot/RobotSettings.java FlywheelPIDF (lines 304-328)';
+const FLY_J = 'TeamCode/src/main/java/commands/subsystems/flywheel/FlywheelTunables.java';
 const sources = {
   'motor.freeRpm': UNV5203,
   'motor.stallTorqueNm': UNV5203 + ' (1.47 kg*cm)',
   'motor.stallCurrentA': UNV5203,
   'motor.freeCurrentA': UNV5203,
   'motor.nominalV': '[UNVERIFIED] nominal 12 V rating of the 5203 motor',
-  'motor.cpr': '[REPO] RobotSettings.Flywheel.TICKS_PER_REV=28 (motor shaft, gearing included)',
+  'motor.cpr': '[REPO] FlywheelTunables.TICKS_PER_REV=28 (motor shaft, gearing included)',
   'motor.coulombFrac': '[ASSUMED] half of no-load friction is Coulomb',
   'motor.coulombSmoothRadS': '[ASSUMED] tanh smoothing radius',
   'flywheel.motorCount': '[REPO] Flywheel.java drives 2 motors',
@@ -136,12 +136,12 @@ const sources = {
   'battery.openCircuitV': '[ASSUMED] fresh 12 V battery open-circuit voltage',
   'battery.internalOhm': '[ASSUMED] battery plus wiring internal resistance',
   'battery.minV': '[ASSUMED] terminal voltage floor (brown-out region)',
-  'settings.ticksPerRev': '[REPO] RobotSettings.Flywheel.TICKS_PER_REV',
-  'settings.minRpm': '[REPO] RobotSettings.Flywheel.MIN_RPM',
+  'settings.ticksPerRev': '[REPO] FlywheelTunables.TICKS_PER_REV',
+  'settings.minRpm': '[REPO] FlywheelTunables.MIN_RPM',
   'settings.maxRpm': '[REPO] Flywheel.HARD_MAX_RPM',
-  'settings.atTargetTolTicks': '[REPO] RobotSettings.Flywheel.AT_TARGET_TOLERANCE',
-  'settings.velocityFromBoth': '[REPO] RobotSettings.Flywheel velocity-from-both flag (false)',
-  'settings.zeroPowerFloat': '[REPO] RobotSettings.Flywheel zero-power behaviour FLOAT',
+  'settings.atTargetTolTicks': '[REPO] FlywheelTunables.AT_TARGET_TOLERANCE',
+  'settings.velocityFromBoth': '[REPO] FlywheelTunables velocity-from-both flag (false)',
+  'settings.zeroPowerFloat': '[REPO] FlywheelTunables zero-power behaviour FLOAT',
   'settings.minDtS': '[REPO] Flywheel.update Math.max(timer.seconds(), 1e-3)',
   'sdkPidf.kS': '[REPO] ' + FLY_J,
   'sdkPidf.kV': '[REPO] ' + FLY_J + '; [DERIVED] sanity: Ke*2pi/28 = 0.00417 V/(tick/s)',
@@ -172,7 +172,7 @@ const sources = {
   'timing.powerLevels': '[ASSUMED] power quantisation levels',
   'timing.seed': '[ASSUMED] deterministic RNG seed',
   'ready.mode': '[REPO] ticks = Java atTarget(); frac = web/js/app.js line 684',
-  'ready.tolTicks': '[REPO] RobotSettings.Flywheel.AT_TARGET_TOLERANCE',
+  'ready.tolTicks': '[REPO] FlywheelTunables.AT_TARGET_TOLERANCE',
   'ready.fracTol': '[REPO] web/js/app.js line 684',
   'ready.settleLoops': '[ASSUMED] 1 = Java atTarget() single-loop check',
   'mode': '[ASSUMED] sdk = Flywheel.java RUN_WITHOUT_ENCODER loop [REPO]; hub = assumed RUN_USING_ENCODER',

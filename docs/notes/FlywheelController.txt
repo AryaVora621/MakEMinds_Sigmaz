@@ -1,0 +1,1 @@
+/** A flywheel ::: An interface: any controller that turns (target, measured, volts, dt) into power can be swapped in.

@@ -1,0 +1,5 @@
+/** Single-motor ::: Same design as Intake, with its own settings.
+public Transfer(HardwareMap ::: Direction, mode and brake behaviour from TransferTunables.
+public void forward ::: Forward, backward, stop.
+/** Sets raw motor ::: Arbitrary power, clamped.
+public double getPower ::: Status.

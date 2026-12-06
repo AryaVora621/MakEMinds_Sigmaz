@@ -1,0 +1,2 @@
+/** ::: The one currently in use: changes nothing.
+public String name ::: Returns Pedro's power untouched.

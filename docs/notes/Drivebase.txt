@@ -1,0 +1,20 @@
+/** Four-motor ::: Mecanum drive: each wheel has angled rollers, so mixing wheel speeds gives forward, sideways and turning motion.
+private final DcMotorEx ::: Four motors plus a record of the last powers and command, for telemetry.
+public Drivebase(HardwareMap ::: Look up each motor by its configured name.
+frontLeft.setDirection ::: Apply direction so that positive power means "wheel pushes robot forward".
+for (DcMotorEx m ::: Raw power control (no motor velocity loop) and the chosen brake/float behaviour.
+/** Arcade-style ::: Inputs are -1..1. Forward, strafe right and clockwise turn are positive.
+public void drive ::: Mix into four wheel powers, remember the command, apply.
+/** Sets each wheel's power ::: Direct per-wheel control, used by Drivetrain Test.
+/** Last powers sent ::: Getters return copies so callers cannot alter internal state.
+/** Last {forward ::: Last stick command.
+/** Encoder positions ::: Wheel encoder counts, meaningful only if encoder cables are plugged in.
+/** ::: The mecanum mix.
+public static double[] mix ::: Replace NaN or infinity with 0 so bad input never reaches a motor.
+double fl = forward ::: Each wheel adds or subtracts the three motions. Strafe has opposite signs on the diagonal pairs.
+double max = Math.max ::: If any wheel would exceed 1, divide ALL by the largest. This keeps the direction of travel correct instead of clipping one wheel.
+private static double finiteOrZero ::: Helper for the check above.
+public void stop() ::: Zero command.
+/** Logarithmic stick curve ::: Curve: sign(x) * ln(1 + k|x|) / ln(1 + k). Output still reaches exactly 1 at full stick.
+public static double logScale ::: k must be positive; otherwise fall back to a straight line.
+return Math.signum ::: Note: a log curve rises fastest near zero, so a larger `LOG_STRENGTH` makes small stick movements STRONGER, not gentler. Check the graph in the Algorithms tab.

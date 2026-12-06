@@ -1,0 +1,41 @@
+/** ::: Read this header: two servos, 1:1 net gearing, 0 = straight ahead, CCW positive, no encoder.
+public enum ZeroMode ::: Start at centre, or start where the previous OpMode left off.
+static final String SRC_PERSISTED ::: Messages explaining which start was chosen.
+/** Turret angle saved ::: `static` memory carried between OpModes: angle, whether valid, and when saved.
+/** ::: Pure decision: may we trust the saved angle?
+static String decideZero ::: Only if wanted, saved, and not older than the maximum age.
+/** True if decideZero ::: Boolean version.
+/** Forgets the saved ::: Use after moving the turret by hand.
+private final AxonServo servoA ::: The two servos.
+private double targetAngle ::: Wanted angle, believed angle, and a settle countdown.
+/** Pure: moves est ::: The angle ESTIMATOR: creep toward the target at the assumed speed.
+static double estimateStep ::: If within one step, arrive; otherwise move one step in the right direction.
+public Turret(HardwareMap ::: Build both servos with their direction and optional feedback input.
+boolean wantPersist ::: Decide the starting angle.
+start = Double.isNaN ::: Clamp it into reach.
+// Where the servos physically ::: We do not know where the servos really are, so compute how long to wait before trusting "at target".
+command(targetAngle) ::: Record the target (AxonServo writes nothing until its first update).
+/** ::: Settle time = distance to travel / assumed speed. Unknown position means assume the farthest end.
+static double settleTimeS ::: Implements that.
+/** Pure: clamps ::: Basic clamp.
+/** Pure: turret-angle range ::: Which turret angles the servo travel can reach, given where centre is.
+/** Lowest reachable ::: The tighter of soft limit and servo travel.
+/** Highest reachable ::: Same for the upper end.
+private static double clampTarget ::: Apply both limits.
+/** ::: Public command. Always clamped; NaN ignored.
+/** The clamped angle ::: Getter.
+/** Call once per loop. */ ::: No-argument update.
+/** Call once per loop. The ::: THE TURRET LOOP. The chassis spin rate is accepted but unused.
+command(targetAngle) ::: Send the target and let both servos update.
+double dt = Math.min ::: Time step; zero on the very first update because the servos have only just started moving.
+settleRemainingS = Math.max ::: Count down the settle time.
+if (servoA.feedbackTrusted()) { ::: Calibrated feedback gives the real angle; otherwise use the estimate. NOTE: the estimate cannot detect a jammed turret.
+/** Sends the turret to 0 ::: "Re-zero" really means go to centre.
+/** Where the current zero ::: Telemetry text.
+/** Same as ::: Alias.
+/** Saves the current ::: Save the angle for the next OpMode; servos keep holding.
+public double getAngle ::: Current angle (measured or estimated).
+/** True if getAngle() ::: Diagnostics: is feedback trusted, present, and what does it read.
+/** True when the angle ::: Used by "ready to shoot": settle time over and error within tolerance.
+private void command ::: Turret angle to servo angle: centre plus (or minus, if reversed) the turret angle. Both servos get the same value.
+private static double servoToAngle ::: The inverse mapping, for feedback.

@@ -1,0 +1,6 @@
+/** ::: Measured alternative to physics. Read the HOW TO TUNE comment.
+public final class ShotTable ::: Utility class.
+public static double rpm ::: Look up RPM for a distance.
+private static double interpolate ::: Use as many rows as both arrays have.
+if (d <= ShooterTunables ::: Closer than the first row, or farther than the last: hold the end value (no extrapolation).
+for (int i = 1 ::: Find the two rows around d and draw a straight line between them.

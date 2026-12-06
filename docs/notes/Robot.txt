@@ -1,0 +1,85 @@
+/** ::: The file's own summary: this is the hub. Autonomous and TeleOp both build the robot through it, and a switched-off subsystem is left `null`.
+public class Robot { ::: Start of the class.
+private static Pose savedPose ::: `static` means it survives between OpModes (until the app restarts). Autonomous stores its end pose here so TeleOp can pick it up.
+public final Lineup lineup ::: Reads all ENABLED switches once, at construction. Everything below is decided from this.
+// Each of these is null ::: One field per subsystem. `final` = set once in the constructor. Any code using them must handle `null`.
+private double filteredAccel ::: Smoothed acceleration, used to refuse shots while the robot is lurching.
+/** Loop timing ::: Loop-time statistics shown on telemetry. A slow loop makes every controller worse.
+private BufferedWriter shotLog ::: State for the CSV shot log: the open file, a "give up after one failure" flag, rising-edge memory and a rate limit.
+private final StringBuilder missing ::: Collects the names of servo mechanisms that failed to build, for telemetry.
+/** @param startPose ::: Constructor. `startPose` is where the robot starts, in Pedro field coordinates.
+// Bulk reads ::: Bulk caching AUTO: one read from each hub fetches all sensor values at once, instead of one slow transaction per encoder.
+auto = lineup.odometry ::: Build the Pedro follower only if odometry is on. This is the single source of pose and velocity.
+drivebase = lineup.drivetrain ::: Built after the follower on purpose, so this class's motor settings are applied last.
+intake = lineup.intake ::: The intake group exists if either motor is on; each motor inside is built only if its own switch is on.
+shooter = lineup.flywheel ::: Same idea for flywheel and turret.
+limelight = lineup.limelight ::: Camera, only if on.
+// Servo mechanisms are fail-soft ::: Flower and gate are optional: if the servo is missing from the config, catch the error, remember its name, and carry on.
+Gate g = null ::: Same pattern for the gate.
+/** ::: Factory used by TeleOp: continue from where autonomous ended.
+public static Robot continuingFromAuto ::: Take the saved pose (this also clears it).
+if (start != null) { ::: A saved pose means autonomous just ran, so also tell the turret to keep its remembered angle.
+return new Robot ::: Use the saved pose, or the fallback pose when there is none.
+/** Returns the pose saved ::: Read-once: returns the pose and erases it, so a stale pose is never reused.
+/** Test seam ::: Only used by unit tests to inject a saved pose.
+/** Call once per loop ::: THE MAIN LOOP. Every OpMode calls this once per cycle. Order matters.
+long nowNanos ::: Measure how long the previous loop took; keep last value, a slow running average (5% per loop) and the worst.
+lastLoopNanos = nowNanos ::: Remember the time for the next loop.
+if (auto != null) { ::: Step 1: update the follower first, so everything after sees a fresh pose.
+double ax = auto ::: Step 2: low-pass filter the acceleration (see Algorithms tab: fire gate).
+if (limelight != null) { ::: Step 3: read the camera, then run the flower and gate servo logic.
+if (!fedThisLoop) { ::: Safety: if nobody fed during the last loop, close the gate.
+if (shooter != null) { ::: Step 4: aim and drive the shooter with the fresh pose, velocity, spin rate, alliance, raised cell and camera offset. `auto` cannot be null here because Lineup requires odometry for flywheel or turret.
+/** True when the shooter ::: The permission to fire.
+public boolean readyToFire ::: No shooter, or shooter not ready, means no.
+return RobotTunables.FIRE_MAX ::: Also require low acceleration. Setting `FIRE_MAX_ACCEL_IN_S2` to 0 or less disables this check.
+/** ::: Feed a ball only while the operator asks AND the shot is ready.
+public boolean feedIfReady ::: Remember whether we were feeding last loop, then assume not feeding this loop.
+if (wantFire && intake ::: All conditions met: run intake and transfer forward.
+if (!feedingBefore ::: Log one line only when feeding STARTS, and not more often than the minimum interval.
+wasFeeding = true ::: Report true so the caller does not also command the intake.
+/** ::: One step of an exponential low-pass filter: new = old + alpha * (sample - old). Small alpha = smoother but slower.
+static double filterAccel ::: The sample is the length of the acceleration vector.
+if (Double.isNaN(sample) ::: A broken reading is ignored rather than poisoning the filter forever.
+if (Double.isNaN(previous) ::: If the memory itself is broken, restart from the new sample.
+return previous + alpha ::: The filter formula.
+/** Pose worth saving ::: Rejects a missing or non-numeric pose so it cannot seed the next OpMode.
+/** Selects the alliance ::: Changes the alliance live; the next `update()` aims at that hive.
+/** Toggles the flower ::: Operator X: clears a fault if there is one, otherwise deploys or stows.
+/** Flips which hive cell ::: Operator D-pad: the hive tips, so which cell is raised changes.
+/** Makes the turret ::: Passes the "go to centre" request to the shooter.
+/** Where the turret zero ::: Text for telemetry.
+/** One line per unmeasured ::: Builds the PLACEHOLDER WARNINGS list: each line is a value still at its guessed default. It is your tuning to-do list.
+public static List<String> placeholderWarnings ::: Only warn about subsystems that are actually on.
+if (aims && ShooterTunables.EXIT_HEIGHT_IN ::: Shot geometry that must be measured on the real robot.
+if (aims && ShooterTunables.LATENCY_S ::: Latency and odometry pod offsets.
+if (aims && Arrays.equals ::: Shot table rows, turret centre, flywheel encoder ticks and the TeleOp fallback pose.
+if ((on.turret || on.flower ::: Servo feedback, persistence age, flower fault grace.
+if (on.flywheel && FlywheelTunables.MOTOR_B_NAME ::: Second flywheel motor, flower angles, gate angles, assumed turret speed. A warning disappears when you change the value.
+/** Appends one CSV line ::: Writes one row per shot to FIRST/shotlog, useful for tuning RPM afterwards.
+if (!RobotTunables.SHOT_LOG_ENABLED ::: Skip if disabled, previously failed, or no shooter.
+try { ::: First shot: create the folder and a file named by date.
+File f = new File ::: Append mode; write the header only if the file is new.
+Pose p = auto.getPose() ::: Gather pose and the aiming solution.
+shotLog.write(String.format ::: One row: time, pose, distance, target and measured RPM, angles, reachable, alliance. Compare target vs measured RPM to judge the flywheel.
+shotLog.flush() ::: Push to disk immediately so it survives a crash.
+} catch (Exception ::: Logging must never stop the robot: on any error, disable the log.
+private void closeShotLog ::: Close the file if open.
+/** Filtered robot acceleration ::: Getter.
+/** Stops everything and remembers ::: End of autonomous: save the pose and stop.
+/** ::: TeleOp passes false so it does not overwrite the autonomous pose.
+public void stop(boolean savePose) ::: Save the pose if asked, and close the log.
+// Release the follower ::: Stop Pedro first, otherwise it would keep writing motor power.
+// Each subsystem stops ::: Each stop has its own try/catch so one failure cannot leave another motor running.
+/** Adds the standard ::: Everything you see on the Driver Station screen is assembled here.
+t.addData("alliance" ::: Alliance, what is on, and anything blocked by a missing dependency.
+if (auto != null) { ::: Pose, speed and filtered acceleration. Watch these while tuning odometry and the fire gate.
+if (drivebase != null) { ::: Stick command and resulting wheel powers.
+t.addData("loop ms ::: Loop time: if the average climbs, controllers get sluggish.
+if (auto != null && !Double.isNaN ::: Motion profile reference values; shown only when a planned profile is active.
+if (shooter != null) { ::: Shooter block: configuration, source (PHYSICS or TABLE) and status.
+if (s.ok) { ::: The solved setpoint: distance, flight time, turret angle, launch elevation, RPM, entry angle.
+t.addData("reachable / ready / fire-ok" ::: The three gates in order. If a shot will not feed, see which of these is false.
+if ((lineup.turret ::: Reminders: uncalibrated servo feedback, missing devices.
+if (flower != null) { ::: Flower and gate state.
+if (RobotTunables.SHOW_PLACEHOLDER ::: Finally print the placeholder warnings.

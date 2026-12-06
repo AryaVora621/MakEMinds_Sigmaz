@@ -1,0 +1,5 @@
+/** ::: One parsed laptop command.
+public static final double POWER_CAP ::: Hard limits on power and duration.
+public final long seq ::: Fields.
+/** Returns null ::: Anything malformed gives null, so a bad line never moves the robot.
+static double clamp ::: Clamp power; NaN becomes 0.

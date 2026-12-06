@@ -1,11 +1,12 @@
 package commands.subsystems.turret;
 
+import commands.subsystems.flywheel.FlywheelTunables;
+import commands.subsystems.grouped_subsystems.shooter.ShooterTunables;
 import commands.field.Alliance;
 import commands.field.FieldConstants;
 import commands.subsystems.grouped_subsystems.shooter.ShotSolver;
 import commands.subsystems.grouped_subsystems.shooter.ShotTable;
 import commands.subsystems.flywheel.Flywheel;
-import robot.RobotSettings;
 
 /**
  * Aiming math for the whole shooter (no hardware). This is the PHYSICS layer: it turns the robot's pose and
@@ -16,16 +17,16 @@ import robot.RobotSettings;
  * Units: inches, seconds, heading in radians (Pedro frame: x right, y up, heading CCW-positive, 0 along +x).
  * Turret angle in degrees, 0 = straight ahead, CCW positive.
  *
- * Pipeline (RobotSettings.TurretAiming.SHOT_SOURCE = PHYSICS):
+ * Pipeline (ShooterTunables.SHOT_SOURCE = PHYSICS):
  *  1. Latency compensation: pose += velocity * L, heading += omega * L.
  *  2. {@link ShotSolver}: exact ballistic solution to the raised cell's opening, including the robot's own
  *     velocity and spin at the turret pivot, so shooting while driving needs no iterative lead guess.
- *  3. Launch speed -> flywheel RPM (then calibrate with RobotSettings.TurretAiming.RPM_SCALE on the robot).
+ *  3. Launch speed -> flywheel RPM (then calibrate with ShooterTunables.RPM_SCALE on the robot).
  *  4. Optional camera tx trim on the turret.
  *  5. Pick the equivalent turret angle (phi + k*360) inside the turret limits (TurretLimits, the servo
  *     window), closest to the current angle; outside the window the turret parks at the nearest limit.
  *
- * RobotSettings.TurretAiming.SHOT_SOURCE = TABLE skips the physics and uses the measured distance table in {@link ShotTable} instead
+ * ShooterTunables.SHOT_SOURCE = TABLE skips the physics and uses the measured distance table in {@link ShotTable} instead
  * (use it to compare, or when you have measured shots you trust more than the model).
  */
 public class TurretAiming {
@@ -41,7 +42,7 @@ public class TurretAiming {
         public double flightTimeS;
         public double launchSpeedInS;
         public double rpm;              // flywheel RPM for this shot
-        public double launchElevDeg;    // launch elevation (fixed: RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG)
+        public double launchElevDeg;    // launch elevation (fixed: ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG)
         public double entryAngleDeg;    // descent angle at the target
         public boolean reachable;       // false if the aim is outside turret limits or RPM is above the flywheel maximum
         public boolean compensating;    // robot was moving, so the shot includes the motion
@@ -84,43 +85,43 @@ public class TurretAiming {
         double targetX = FieldConstants.aimX(alliance);
         double targetY = FieldConstants.aimY(farCellUp);
 
-        if (RobotSettings.TurretAiming.USE_LATENCY_COMPENSATION) {
-            x += vx * RobotSettings.TurretAiming.LATENCY_S;
-            y += vy * RobotSettings.TurretAiming.LATENCY_S;
-            heading += omega * RobotSettings.TurretAiming.LATENCY_S;
+        if (ShooterTunables.USE_LATENCY_COMPENSATION) {
+            x += vx * ShooterTunables.LATENCY_S;
+            y += vy * ShooterTunables.LATENCY_S;
+            heading += omega * ShooterTunables.LATENCY_S;
         }
 
         double phiDeg;
-        if (RobotSettings.TurretAiming.SHOT_SOURCE == ShotSource.TABLE) {
+        if (ShooterTunables.SHOT_SOURCE == ShotSource.TABLE) {
             double dx = targetX - x;
             double dy = targetY - y;
             s.ok = true;
             s.distanceIn = Math.hypot(dx, dy);
             s.aimHeadingRad = Math.atan2(dy, dx);
             s.rpm = ShotTable.rpm(s.distanceIn);
-            s.launchElevDeg = RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG;
+            s.launchElevDeg = ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG;
             phiDeg = Math.toDegrees(wrapRadians(s.aimHeadingRad - heading));
         } else {
             ShotSolver.Input in = new ShotSolver.Input();
-            boolean moving = RobotSettings.TurretAiming.USE_SHOOT_ON_THE_MOVE && Math.hypot(vx, vy) >= RobotSettings.TurretAiming.MIN_MOVE_SPEED_IN_S;
+            boolean moving = ShooterTunables.USE_SHOOT_ON_THE_MOVE && Math.hypot(vx, vy) >= ShooterTunables.MIN_MOVE_SPEED_IN_S;
             in.x = x;
             in.y = y;
             in.heading = heading;
             in.vx = moving ? vx : 0;
             in.vy = moving ? vy : 0;
             in.omega = moving ? omega : 0;
-            in.pivotOffsetX = hasTurret ? RobotSettings.TurretAiming.PIVOT_OFFSET_X_IN : 0;
-            in.pivotOffsetY = hasTurret ? RobotSettings.TurretAiming.PIVOT_OFFSET_Y_IN : 0;
-            in.exitHeight = RobotSettings.TurretAiming.EXIT_HEIGHT_IN;
+            in.pivotOffsetX = hasTurret ? ShooterTunables.PIVOT_OFFSET_X_IN : 0;
+            in.pivotOffsetY = hasTurret ? ShooterTunables.PIVOT_OFFSET_Y_IN : 0;
+            in.exitHeight = ShooterTunables.EXIT_HEIGHT_IN;
             in.targetX = targetX;
             in.targetY = targetY;
             in.targetZ = FieldConstants.UP_OPENING_CENTER_Z_IN;
-            in.allowRising = RobotSettings.TurretAiming.ALLOW_RISING_ARRIVAL;
+            in.allowRising = ShooterTunables.ALLOW_RISING_ARRIVAL;
             s.compensating = moving;
 
             // Fixed launch elevation (no hood): ShotSolver's HOOD_ANGLE mode solves for the launch speed.
             ShotSolver.Result r = ShotSolver.solve(in, ShotSolver.Mode.HOOD_ANGLE,
-                    Math.toRadians(RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG), ShotSolver.Arc.LOW);
+                    Math.toRadians(ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG), ShotSolver.Arc.LOW);
 
             if (!r.ok) {
                 s.ok = false;
@@ -149,9 +150,9 @@ public class TurretAiming {
         }
 
         if (hasTurret) {
-            if (RobotSettings.TurretAiming.USE_VISION_TRIM && visionValid) {
-                double trim = RobotSettings.TurretAiming.VISION_TX_SIGN * RobotSettings.TurretAiming.VISION_KP * txDeg;
-                phiDeg += Math.max(-RobotSettings.TurretAiming.MAX_VISION_TRIM_DEG, Math.min(RobotSettings.TurretAiming.MAX_VISION_TRIM_DEG, trim));
+            if (ShooterTunables.USE_VISION_TRIM && visionValid) {
+                double trim = ShooterTunables.VISION_TX_SIGN * ShooterTunables.VISION_KP * txDeg;
+                phiDeg += Math.max(-ShooterTunables.MAX_VISION_TRIM_DEG, Math.min(ShooterTunables.MAX_VISION_TRIM_DEG, trim));
             }
             double lo = TurretLimits.min();
             double hi = TurretLimits.max();
@@ -188,8 +189,8 @@ public class TurretAiming {
             s.addReason("rpm " + s.rpm + " is not a usable flywheel speed");
             s.reachable = false;
         }
-        if (s.rpm > 0 && s.rpm < RobotSettings.Flywheel.MIN_RPM) {
-            s.addReason("rpm " + String.format("%.0f", s.rpm) + " below Flywheel.MIN_RPM " + String.format("%.0f", RobotSettings.Flywheel.MIN_RPM)
+        if (s.rpm > 0 && s.rpm < FlywheelTunables.MIN_RPM) {
+            s.addReason("rpm " + String.format("%.0f", s.rpm) + " below Flywheel.MIN_RPM " + String.format("%.0f", FlywheelTunables.MIN_RPM)
                     + " (flywheel would overshoot the shot)");
             s.reachable = false;
         }
@@ -199,9 +200,9 @@ public class TurretAiming {
         return s;
     }
 
-    /** Ball launch speed (in/s) to flywheel RPM: 60 * v / (2 pi R * efficiency), times RobotSettings.TurretAiming.RPM_SCALE. */
+    /** Ball launch speed (in/s) to flywheel RPM: 60 * v / (2 pi R * efficiency), times ShooterTunables.RPM_SCALE. */
     public static double speedToRpm(double speedInS) {
-        return RobotSettings.TurretAiming.RPM_SCALE * 60.0 * speedInS / (2.0 * Math.PI * RobotSettings.TurretAiming.WHEEL_RADIUS_IN * RobotSettings.TurretAiming.TRANSFER_EFFICIENCY);
+        return ShooterTunables.RPM_SCALE * 60.0 * speedInS / (2.0 * Math.PI * ShooterTunables.WHEEL_RADIUS_IN * ShooterTunables.TRANSFER_EFFICIENCY);
     }
 
     /** Wraps an angle in radians to (-pi, pi]. */

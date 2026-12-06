@@ -18,7 +18,6 @@ import commands.autonomous.motion_profiling.SCurveProfile;
 import commands.autonomous.motion_profiling.SlewLimitProfile;
 import commands.autonomous.motion_profiling.TrapezoidProfile;
 import pedroPathing.Constants;
-import robot.RobotSettings;
 
 /**
  * THE main drivebase file for autonomous. Owns the Pedro follower and the motion profile.
@@ -111,7 +110,7 @@ public class AutoDrivebase {
 
     /** Call once per loop, in autonomous and in teleop. */
     public void update() {
-        double dt = Math.min(Math.max(timer.seconds(), 1e-3), RobotSettings.PathFollowing.MAX_DT_S);
+        double dt = Math.min(Math.max(timer.seconds(), 1e-3), PathFollowingTunables.MAX_DT_S);
         timer.reset();
 
         boolean moving = follower.isBusy() && follower.getCurrentPath() != null && !follower.isTeleopDrive();

@@ -1,0 +1,13 @@
+/** Pure helpers ::: Shared math for the demos.
+public static double clamp ::: Limit a value.
+/** Moves cur ::: Rate limiter.
+/** Wraps an angle ::: Normalise radians.
+/** ::: Triangle wave for sweeping.
+public static double triangle ::: Phase 0..1 becomes 0 to 1 to -1 to 0.
+/** Field (start-frame) ::: Rotate a field error into the robot's forward and left.
+/** ::: Proportional controller toward a point.
+if (dist > tolIn) { ::: Speed proportional to distance, with a floor and cap, along the error direction.
+double turnErr ::: Heading correction; sign flipped because drivebase turn is clockwise positive.
+/** One stall-detector ::: Count stuck time.
+/** Next value of a dpad ::: Step a setting up or down within limits.
+/** Square corner ::: The four corners.

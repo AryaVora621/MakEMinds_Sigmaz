@@ -1,12 +1,13 @@
 package commands.teleop.demo;
 
+import commands.subsystems.drivebase.DrivetrainTunables;
+import commands.subsystems.odom_pods.OdometryTunables;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import commands.subsystems.drivebase.Drivebase;
-import robot.RobotSettings;
 
 /**
  * Drives a 24 in square (forward, left, back, right, always facing the same way) using Pinpoint feedback, at low power.
@@ -40,15 +41,19 @@ public class DriveSquareDemo extends LinearOpMode {
         GoBildaPinpointDriver pin = DemoPinpoint.open(hardwareMap);
         Drivebase drive = null;
         String driveError = null;
-        try {
-            drive = new Drivebase(hardwareMap);
-        } catch (RuntimeException e) {
-            driveError = "drive motors not found (" + RobotSettings.Drivetrain.FRONT_LEFT_NAME + ", " + RobotSettings.Drivetrain.FRONT_RIGHT_NAME
-                    + ", " + RobotSettings.Drivetrain.BACK_LEFT_NAME + ", " + RobotSettings.Drivetrain.BACK_RIGHT_NAME + ")";
+        if (!DrivetrainTunables.ENABLED) {
+            driveError = "switched off (DrivetrainTunables.ENABLED = false)";
+        } else {
+            try {
+                drive = new Drivebase(hardwareMap);
+            } catch (RuntimeException e) {
+                driveError = "drive motors not found (" + DrivetrainTunables.FRONT_LEFT_NAME + ", " + DrivetrainTunables.FRONT_RIGHT_NAME
+                    + ", " + DrivetrainTunables.BACK_LEFT_NAME + ", " + DrivetrainTunables.BACK_RIGHT_NAME + ")";
+            }
         }
         double cap = 0.25;
         while (!isStarted() && !isStopRequested()) {
-            telemetry.addData("Pinpoint", pin == null ? "NOT FOUND: \"" + RobotSettings.Odometry.HARDWARE_NAME + "\"" : "found");
+            telemetry.addData("Pinpoint", pin == null ? "NOT FOUND: \"" + OdometryTunables.HARDWARE_NAME + "\"" : "found");
             telemetry.addData("Drive motors", driveError == null ? "found" : "NOT FOUND: " + driveError);
             telemetry.addLine("Press PLAY, then A to drive a 24 in square. B = stop. Dpad up/down = power cap.");
             telemetry.update();
@@ -151,7 +156,7 @@ public class DriveSquareDemo extends LinearOpMode {
                 if (drive != null) drive.drive(cmd[0], cmd[1], cmd[2]);
 
                 telemetry.addData("state", state + (reason.isEmpty() ? "" : ": " + reason));
-                telemetry.addData("Pinpoint", pin == null ? "NOT FOUND: \"" + RobotSettings.Odometry.HARDWARE_NAME + "\"" : "status " + pin.getDeviceStatus());
+                telemetry.addData("Pinpoint", pin == null ? "NOT FOUND: \"" + OdometryTunables.HARDWARE_NAME + "\"" : "status " + pin.getDeviceStatus());
                 telemetry.addData("Drive motors", driveError == null ? "found" : "NOT FOUND: " + driveError);
                 telemetry.addData("power cap (dpad up/down)", "%.2f", cap);
                 telemetry.addData("pose x / y (in), heading (deg)", "%.1f / %.1f, %.1f", x, y, Math.toDegrees(h));

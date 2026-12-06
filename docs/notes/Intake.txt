@@ -1,0 +1,5 @@
+/** Single-motor ::: One motor, open loop.
+public Intake(HardwareMap ::: Direction, raw-power mode and brake or float from IntakeTunables.
+public void forward ::: Fixed power forward, backward, or stop.
+/** Sets raw motor ::: Arbitrary power, clamped.
+public double getPower ::: Status.

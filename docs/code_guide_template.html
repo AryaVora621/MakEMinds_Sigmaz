@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Code Guide</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2330;--dim:#667085;--line:#d9dee7;--acc:#2563eb;--on:#15803d;--onbg:#e7f6ec;--off:#98a2b3;--warn:#b45309;--code:#0f172a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#171e28;--ink:#e6e9ef;--dim:#98a2b3;--line:#2b3442;--acc:#60a5fa;--on:#4ade80;--onbg:#13301f;--off:#667085;--warn:#fbbf24;--code:#0a0f16}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+h1{font-size:19px;margin:0 0 8px}h2{font-size:18px;margin:4px 0 10px}h3{font-size:15px;margin:14px 0 6px}
+nav button{margin-right:4px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:1150px;margin:0 auto;padding:18px}
+section{display:none}section.sel{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.grow{flex:1;min-width:300px}
+.dim{color:var(--dim)}.warn{color:var(--warn)}
+.layer{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.node{border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;background:var(--card);min-width:110px;text-align:center}
+.node small{display:block;color:var(--dim)}
+.node.on{border-color:var(--on);background:var(--onbg)}
+.node.off{border-style:dashed;opacity:.65}
+.node.sel{outline:3px solid var(--acc)}
+.arrow{text-align:center;color:var(--dim);margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+td,th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+code{font-family:Consolas,monospace;font-size:13px}
+pre{background:var(--code);color:#dbe4f0;padding:12px;border-radius:10px;overflow:auto;max-height:70vh;font:12.5px/1.45 Consolas,monospace;margin:0}
+.step{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:5px 0;cursor:pointer}
+.step.sel{border-color:var(--acc);border-width:2px;background:color-mix(in srgb,var(--acc) 10%,transparent)}
+input[type=range]{width:200px;vertical-align:middle}
+.ctl{display:inline-block;margin:4px 14px 4px 0}
+.badge{font-size:11px;border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:0 5px;margin-left:6px}
+svg text{fill:var(--ink);font-size:12px}
+.filelist{max-height:75vh;overflow:auto;min-width:260px}
+.filelist div{cursor:pointer;padding:2px 6px;border-radius:5px;font-family:Consolas,monospace;font-size:12.5px}
+.filelist div.sel{background:var(--acc);color:#fff}
+.filelist b{display:block;margin-top:8px;font-size:12px;color:var(--dim)}
+label.sw{display:inline-flex;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:3px;cursor:pointer}
+.blk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;margin:6px 0}
+.blk pre{max-height:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.say{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:8px 12px}
+.ln{display:inline-block;width:3.2em;color:#64748b;user-select:none}
+nav button{margin-bottom:4px}
+@media (max-width:800px){.blk{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Robot Code Guide <span class="dim" id="stamp"></span></h1>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <section id="s-map"></section>
+  <section id="s-loop"></section>
+  <section id="s-switch"></section>
+  <section id="s-sub"></section>
+  <section id="s-files"></section>
+  <section id="s-line"></section>
+  <section id="s-algo"></section>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const tun = (cls, name) => (DATA.tunables[cls] || []).find(f => f.name === name);
+const num = (cls, name) => parseFloat(tun(cls, name).value);
+const str = (cls, name) => tun(cls, name).value.replace(/^"|"$/g, '');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- subsystem descriptions ---------- */
+const SUB = {
+  drivetrain: {name:'Drivetrain', cls:'DrivetrainTunables', hw:'4 DC motors (mecanum)', file:'Drivebase.java',
+    what:'Turns three stick values (forward, strafe, turn) into four wheel powers.',
+    flow:['Left and right sticks','logScale() boosts small stick moves (log curve)','mix() adds forward, strafe and turn per wheel','Powers scaled so none exceeds 1','4 motors'],
+    tune:['Run "Drivetrain Test" with the robot on blocks.','Hold A/B/X/Y: front-left, front-right, back-left, back-right.','Wrong wheel: fix its NAME. Backwards: flip its DIRECTION.','Adjust LOG_STRENGTH for stick feel.']},
+  odometry: {name:'Odometry', cls:'OdometryTunables', hw:'goBILDA Pinpoint + 2 pods', file:'AutoDrivebase.java',
+    what:'Tracks where the robot is (x, y, heading). Pedro Pathing reads the Pinpoint; the shooter aims from this pose.',
+    flow:['Pods + IMU','Pinpoint','Pedro follower','pose, velocity, acceleration','Shooter and autonomous paths'],
+    tune:['Run "Demo: Pinpoint Dashboard".','Push forward: x must rise. Push left: y must rise. Otherwise flip that pod direction.','Measure the two pod offsets, or use Tuning > Offsets Tuner.','Then run the Pedro Tuning OpMode; its results go in pedroPathing/Constants.java.']},
+  intake: {name:'Intake', cls:'IntakeTunables', hw:'1 DC motor', file:'Intake.java',
+    what:'Pulls balls in or spits them out. Grouped with the transfer in IntakeTransfer so they run the same way.',
+    flow:['gamepad1 bumpers','IntakeTransfer','Intake.forward()/backward()','motor power = ±POWER'],
+    tune:['Turn on ENABLED.','Right bumper in "Red TeleOp" or "Blue TeleOp" must pull balls in; if not set MOTOR_REVERSED.','Adjust POWER and ZERO_POWER_BRAKE.']},
+  transfer: {name:'Transfer', cls:'TransferTunables', hw:'1 DC motor', file:'Transfer.java',
+    what:'Carries balls from the intake to the shooter. Also what "feeding" runs when a shot is ready.',
+    flow:['bumpers or feed request','IntakeTransfer','Transfer.forward()/backward()','motor power = ±POWER'],
+    tune:['Turn on ENABLED.','Check direction with the bumpers; set MOTOR_REVERSED if needed.','Adjust POWER until balls feed one at a time without jamming.']},
+  flywheel: {name:'Flywheel', cls:'FlywheelTunables', hw:'2 DC motors', file:'Flywheel.java',
+    what:'Holds a target RPM with a PIDF controller. Never above 5000 RPM. Cuts power if the wheel does not turn at high power for 2 s.',
+    flow:['target RPM from aiming','clamp to MIN_RPM..5000','PIDF compares target with encoder','volts ÷ battery volts = power','both motors'],
+    tune:['Turn on ENABLED, run "Demo: Flywheel Spin".','Check both motor directions and TICKS_PER_REV.','kP = 0, adjust kS and kV until measured RPM is close.','Raise kP to close the gap. Leave kI and kD at 0 unless needed.']},
+  turret: {name:'Turret', cls:'TurretTunables', hw:'2 Axon servos', file:'Turret.java',
+    what:'Points the shooter. 0° is straight ahead, counter-clockwise positive. With no encoder, the reported angle is an estimate.',
+    flow:['wanted angle','clamp to soft limits and servo travel','servo angle = CENTER + turret angle','both servos'],
+    tune:['Turn on ENABLED, run "Demo: Turret Sweep".','Set servo directions, then CENTER_SERVO_DEG so 0° is straight ahead.','Set MIN/MAX_ANGLE_DEG so it never hits anything.','Time a sweep; set ASSUMED_SPEED_DEG_PER_S slightly below it.']},
+  shooter: {name:'Shot aiming', cls:'ShooterTunables', hw:'math only (uses flywheel + turret)', file:'TurretAiming.java',
+    what:'From the pose, works out the turret angle and flywheel RPM. Either physics (ShotSolver) or a measured distance table (ShotTable).',
+    flow:['pose + velocity','predict slightly ahead (latency)','solve the shot','speed to RPM','optional camera trim','turret angle inside limits'],
+    tune:['Needs odometry, flywheel and turret working.','Measure EXIT_HEIGHT_IN, WHEEL_RADIUS_IN and pivot offsets.','PHYSICS: adjust TRANSFER_EFFICIENCY or RPM_SCALE until shots land.','TABLE: shoot from several distances and type the working RPMs in.']},
+  flower: {name:'Flower mech', cls:'FlowerMechTunables', hw:'1 Axon servo (code allows 2)', file:'FlowerMech.java',
+    what:'Arm that empties flowers: deploys, waits, stows by itself.',
+    flow:['gamepad2 X','DEPLOYING','DWELL','STOWING','STOWED'],
+    tune:['Turn on ENABLED.','Set A_STOW_DEG and A_DEPLOY_DEG in small steps.','Set DWELL_MS and SLEW_DEG_PER_S.','If it faults, X clears it.']},
+  gate: {name:'Gate', cls:'GateTunables', hw:'1 Axon servo', file:'Gate.java',
+    what:'Lets balls into the shooter or blocks them. Starts closed.',
+    flow:['Right trigger held','Shot ready? (flywheel up to speed, aimed, steady)','yes: open() / no: close()','servo to OPEN_DEG or CLOSED_DEG'],
+    tune:['Turn on ENABLED.','Set CLOSED_DEG then OPEN_DEG in small steps.','Flip SERVO_REVERSED if it moves the wrong way.']},
+  limelight: {name:'Limelight', cls:'LimelightTunables', hw:'Limelight 3A camera', file:'Limelight.java',
+    what:'Gives the horizontal offset (tx) to the target for a small turret correction. Never changes the pose.',
+    flow:['camera','tx if fresh','trim, limited to a few degrees','turret angle'],
+    tune:['Turn on ENABLED and set PIPELINE.','Trim gain and sign are VISION_KP and VISION_TX_SIGN in ShooterTunables.','If the turret moves away from the target, flip the sign.']},
+  servo: {name:'Axon servo (shared)', cls:'AxonServoTunables', hw:'used by turret, flower, gate', file:'AxonServo.java',
+    what:'Shared servo helper: angle to servo position, optional analog feedback, stall detection.',
+    flow:['target degrees','optional slew limit','servo position 0..1','optional feedback voltage'],
+    tune:['Keep FEEDBACK_CALIBRATED = false until measured.','Measure feedback volts at both ends, check direction, then enable.']}
+};
+const SWITCHES = ['drivetrain','odometry','intake','transfer','flywheel','turret','flower','gate','limelight'];
+const enabledNow = k => tun(SUB[k].cls, 'ENABLED').value === 'true';
+const state = {}; SWITCHES.forEach(k => state[k] = enabledNow(k));
+
+/* ---------- Lineup: same rules as robot/Lineup.java ---------- */
+function lineup(sw) {
+  const on = Object.assign({}, sw), blocked = [];
+  const needs = (k, dep) => { if (sw[k] && !on[dep]) { on[k] = false; blocked.push(k + ' is on but needs ' + dep); } };
+  needs('odometry', 'drivetrain'); needs('flywheel', 'odometry'); needs('turret', 'odometry');
+  return {on, blocked};
+}
+function devices(on) {
+  const d = [], add = (k, cls, ...names) => { if (on[k]) names.forEach(n => d.push([str(cls, n), SUB[k].name])); };
+  add('drivetrain','DrivetrainTunables','FRONT_LEFT_NAME','FRONT_RIGHT_NAME','BACK_LEFT_NAME','BACK_RIGHT_NAME');
+  add('odometry','OdometryTunables','HARDWARE_NAME'); add('intake','IntakeTunables','MOTOR_NAME'); add('transfer','TransferTunables','MOTOR_NAME');
+  add('flywheel','FlywheelTunables','MOTOR_NAME','MOTOR_B_NAME'); add('turret','TurretTunables','SERVO_A_NAME','SERVO_B_NAME');
+  add('limelight','LimelightTunables','HARDWARE_NAME'); add('gate','GateTunables','SERVO_NAME'); add('flower','FlowerMechTunables','SERVO_A_NAME');
+  if (on.flower && num('FlowerMechTunables','SERVO_COUNT') >= 2) add('flower','FlowerMechTunables','SERVO_B_NAME');
+  return d;
+}
+
+/* ---------- tabs ---------- */
+const TABS = [['map','1. Big picture'],['loop','2. One loop'],['switch','3. On/off switches'],['sub','4. Subsystems & tuning'],['files','5. All the code'],['line','6. Line by line'],['algo','7. Algorithms & tuning']];
+function show(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('sel', s.id === 's-' + id));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
+}
+TABS.forEach(([id, label]) => { const b = el(`<button data-id="${id}">${label}</button>`); b.onclick = () => show(id); $('#nav').appendChild(b); });
+$('#stamp').textContent = '(snapshot built ' + DATA.built + ')';
+
+/* ---------- 1. map ---------- */
+function openFile(name) { show('files'); selectFile(DATA.files.findIndex(f => f.path.endsWith('/' + name))); window.scrollTo(0, 0); }
+function openSub(k) { show('sub'); selectSub(k); window.scrollTo(0, 0); }
+function renderMap() {
+  const on = lineup(state).on;
+  const info = {
+    ops: ['OpModes','What you pick on the Driver Station. They read the gamepads and call Robot. There is no @Autonomous OpMode in the project yet: autonomous building blocks exist, but no routine uses them.','TwoPlayerTeleOp.java'],
+    lineup: ['Lineup + HardwareCheck','Lineup reads the ENABLED switches. HardwareCheck lists the devices those subsystems need and reports any missing from the configuration.','Lineup.java'],
+    robot: ['Robot','Creates each enabled subsystem and updates them once per loop. A switched-off subsystem is null.','Robot.java'],
+    pedro: ['pedroPathing','Path follower setup (Constants) and Pedro\'s Tuning OpMode.','Constants.java']
+  };
+  const node = (k, label, sub, cls = '') => `<div class="node ${cls}" data-k="${k}">${label}<small>${sub}</small></div>`;
+  $('#s-map').innerHTML = `<div class="card"><h2>Who talks to whom</h2><p class="dim">Click any box. Green = built with your current switches, dashed = off.</p>
+    <div class="layer">${node('ops','OpModes','TeleOp, tests, demos')}</div><div class="arrow">▼ gamepad commands</div>
+    <div class="layer">${node('lineup','Lineup + HardwareCheck','what to build')}${node('robot','Robot','the hub')}${node('pedro','pedroPathing','path follower')}</div>
+    <div class="arrow">▼ builds and updates</div>
+    <div class="layer">${SWITCHES.map(k => node(k, SUB[k].name, SUB[k].hw, on[k] ? 'on' : 'off')).join('')}</div>
+    <div class="arrow">▼ shared helpers</div>
+    <div class="layer">${node('shooter','Shot aiming','math')}${node('servo','Axon servo','turret, flower, gate')}</div></div>
+    <div class="card" id="mapinfo"><b>The rule of thumb:</b> numbers live in <code>*Tunables.java</code>; behaviour lives in the other classes.</div>`;
+  $('#s-map').querySelectorAll('.node').forEach(n => n.onclick = () => {
+    $('#s-map').querySelectorAll('.node').forEach(x => x.classList.remove('sel')); n.classList.add('sel');
+    const k = n.dataset.k, s = SUB[k];
+    const [title, text, file] = s ? [s.name, s.what, s.file] : info[k];
+    $('#mapinfo').innerHTML = `<h2>${title}</h2><p>${esc(text)}</p>` + (s ? '<button id="gosub">How to tune it</button> ' : '') + `<button id="gofile">Read ${file}</button>`;
+    $('#gofile').onclick = () => openFile(file);
+    if (s) $('#gosub').onclick = () => openSub(k);
+  });
+}
+
+/* ---------- 2. loop ---------- */
+const FLOWS = {
+  teleop: [
+    ['Init (once)','HardwareCheck.missing(), then Robot.continuingFromAuto()','Any missing device stops here with a list. The alliance comes from which program you picked (Red TeleOp or Blue TeleOp). During init, gamepad1 BACK sends the turret to centre.'],
+    ['robot.update()','follower, camera, flower, gate, shooter','Order: odometry/follower, acceleration filter, Limelight, flower mech, gate, shooter. Switched-off parts are skipped.'],
+    ['Operator buttons','gamepad2 X, D-pad, A, B','X flower, D-pad flips which hive cell is the target, A spins the flywheel, B stops it. The gate is automatic. (Solo programs use gamepad1 and the right trigger spins.)'],
+    ['Drive','drivebase.drive(forward, strafe, turn)','gamepad1 sticks go through logScale() first.'],
+    ['Feed or intake','robot.feedIfReady(right trigger)','If the trigger is held AND the shot is ready it feeds. Otherwise gamepad1 bumpers run the intake.'],
+    ['Telemetry','robot.addTelemetry()','Prints what is running, the pose, powers, loop time and placeholder warnings. Then back to robot.update().']
+  ],
+  shot: [
+    ['Where am I?','pose, velocity, spin from the follower','This is why aiming needs odometry.'],
+    ['Solve the shot','TurretAiming.solve()','Target = raised cell of your alliance hive. PHYSICS uses ShotSolver; TABLE uses ShotTable.'],
+    ['Command hardware','turret.setTargetAngle(), flywheel.setTargetRpm()','The RPM only changes when the new solution is reachable.'],
+    ['Ready?','shooter.ready()','Spinning, reachable, flywheel at speed, and turret at target (or chassis heading within tolerance if no turret).'],
+    ['Steady?','robot.readyToFire()','Also needs the filtered acceleration under FIRE_MAX_ACCEL_IN_S2.'],
+    ['Feed','intake.feed()','Intake and transfer run forward to push the ball into the flywheel.']
+  ]
+};
+let flow = 'teleop', stepI = 0, timer = null;
+function renderLoop() {
+  const steps = FLOWS[flow];
+  $('#s-loop').innerHTML = `<div class="card"><h2>What happens while it runs</h2>
+    <button data-f="teleop" class="${flow==='teleop'?'sel':''}">TeleOp loop</button> <button data-f="shot" class="${flow==='shot'?'sel':''}">How a shot happens</button>
+    <button id="play">${timer ? 'Pause' : 'Play'}</button> <button id="next">Next step</button></div>
+    <div class="row"><div class="grow">${steps.map((s, i) => `<div class="step ${i===stepI?'sel':''}" data-i="${i}"><b>${i+1}. ${s[0]}</b><br><code>${esc(s[1])}</code></div>`).join('')}</div>
+    <div class="grow"><div class="card"><h2>${steps[stepI][0]}</h2><p>${esc(steps[stepI][2])}</p></div>
+    <div class="card"><h3>TeleOp buttons (two-driver, then solo)</h3><table>${BUTTONS.map(b => `<tr><td class="dim">${b[0]}</td><td><b>${b[1]}</b></td><td>${b[2]}</td></tr>`).join('')}</table></div></div></div>`;
+  const r = $('#s-loop');
+  r.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { flow = b.dataset.f; stepI = 0; renderLoop(); });
+  r.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { stepI = +b.dataset.i; renderLoop(); });
+  const adv = () => { stepI = (stepI + 1) % FLOWS[flow].length; if (flow === 'teleop' && stepI === 0) stepI = 1; renderLoop(); };
+  $('#next').onclick = adv;
+  $('#play').onclick = () => { if (timer) { clearInterval(timer); timer = null; } else timer = setInterval(adv, 2200); renderLoop(); };
+}
+
+const BUTTONS = [
+  ['Driver Station','Pick Red TeleOp or Blue TeleOp','Sets the alliance'],
+  ['Before PLAY','gamepad1 BACK','Turret to centre'],
+  ['Driver','gamepad1 left stick','Drive and strafe'],
+  ['Driver','gamepad1 right stick X','Turn'],
+  ['Driver','gamepad1 right / left bumper','Intake and transfer forward / backward'],
+  ['Operator','gamepad2 A / B','Spin up flywheel / stop it'],
+  ['Operator','gamepad2 right trigger (hold)','Feed as soon as the shot is ready'],
+  ['Operator','gamepad2 X','Flower mech (clears a fault first)'],
+  ['Solo (gamepad1)','Intake + transfer','Always forward after PLAY'],
+  ['Solo (gamepad1)','right trigger (hold)','Spin shooter; gate opens when the shot is ready'],
+  ['Solo (gamepad1)','X / D-pad up, down','Flower / flip target cell'],
+  ['Operator','gamepad2 D-pad up / down','Flip which hive cell is the target']];
+
+/* ---------- 3. switches ---------- */
+function renderSwitch() {
+  const {on, blocked} = lineup(state), dev = devices(on);
+  $('#s-switch').innerHTML = `<div class="card"><h2>Try the switches</h2><p class="dim">This only simulates. To change the robot, edit <code>ENABLED</code> in that Tunables file and redeploy.</p>
+    ${SWITCHES.map(k => `<label class="sw"><input type="checkbox" data-k="${k}" ${state[k]?'checked':''}> ${SUB[k].name}</label>`).join('')}
+    <p><button id="reset">Reset to what is in the code</button></p></div>
+    <div class="row"><div class="card grow"><h3>Gets built</h3>${SWITCHES.filter(k => on[k]).map(k => `<div class="node on" style="margin:4px 0">${SUB[k].name}<small>${SUB[k].cls}.ENABLED</small></div>`).join('') || '<p class="dim">Nothing.</p>'}
+    ${blocked.map(b => `<p class="warn">NOT RUNNING: ${b}</p>`).join('')}</div>
+    <div class="card grow"><h3>Must exist in the robot configuration (${dev.length})</h3><table><tr><th>Config name</th><th>For</th></tr>${dev.map(d => `<tr><td><code>${esc(d[0])}</code></td><td>${d[1]}</td></tr>`).join('')}</table></div></div>`;
+  $('#s-switch').querySelectorAll('input').forEach(i => i.onchange = () => { state[i.dataset.k] = i.checked; renderSwitch(); renderMap(); });
+  $('#reset').onclick = () => { SWITCHES.forEach(k => state[k] = enabledNow(k)); renderSwitch(); renderMap(); };
+}
+
+/* ---------- 4. subsystems ---------- */
+const slider = (id, label, min, max, step, val) => `<span class="ctl">${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"> <b id="${id}v">${val}</b></span>`;
+function bind(ids, fn) {
+  const run = () => { const v = {}; ids.forEach(i => { v[i] = +$('#' + i).value; $('#' + i + 'v').textContent = v[i]; }); fn(v); };
+  ids.forEach(i => $('#' + i).oninput = run); run();
+}
+const WIDGET = {
+  drivetrain(box) {
+    box.innerHTML = '<h3>Try it: stick to wheel power (same math as Drivebase)</h3>' + slider('f','forward',-1,1,.05,0.5) + slider('s','strafe right',-1,1,.05,0) + slider('t','turn clockwise',-1,1,.05,0) + '<div id="o"></div>';
+    const k = num('DrivetrainTunables','LOG_STRENGTH');
+    const log = x => Math.sign(x) * Math.log(1 + k * Math.abs(x)) / Math.log(1 + k);
+    bind(['f','s','t'], v => {
+      const f = log(v.f), s = log(v.s), t = log(v.t);
+      let p = [f+s+t, f-s-t, f-s+t, f+s-t]; const m = Math.max(1, ...p.map(Math.abs)); p = p.map(x => x / m);
+      const wheel = (x, y, val, n) => `<rect x="${x}" y="${y}" width="46" height="70" rx="8" fill="none" stroke="var(--line)"/><rect x="${x}" y="${val>=0 ? y+35-35*val : y+35}" width="46" height="${35*Math.abs(val)}" fill="${val>=0?'var(--on)':'var(--warn)'}" opacity=".6"/><text x="${x+23}" y="${y+86}" text-anchor="middle">${n} ${val.toFixed(2)}</text>`;
+      $('#o').innerHTML = `<svg width="260" height="230"><text x="130" y="12" text-anchor="middle">front of robot</text>${wheel(40,22,p[0],'FL')}${wheel(174,22,p[1],'FR')}${wheel(40,125,p[2],'BL')}${wheel(174,125,p[3],'BR')}</svg>`;
+    });
+  },
+  turret(box) {
+    const C = num('TurretTunables','CENTER_SERVO_DEG'), T = num('AxonServoTunables','TRAVEL_DEG'), sign = tun('TurretTunables','TURRET_REVERSED').value === 'true' ? -1 : 1;
+    const lo = Math.max(num('TurretTunables','MIN_ANGLE_DEG'), sign > 0 ? -C : C - T);
+    const hi = Math.min(num('TurretTunables','MAX_ANGLE_DEG'), sign > 0 ? T - C : C);
+    box.innerHTML = '<h3>Try it: asking for an angle</h3>' + slider('a','wanted angle',-180,180,1,40) + '<div id="o"></div>';
+    bind(['a'], v => {
+      const g = clamp(v.a, lo, hi), pt = (d, r) => [110 - r * Math.sin(d * Math.PI / 180), 110 - r * Math.cos(d * Math.PI / 180)];
+      const line = (d, c, w) => { const [x, y] = pt(d, 85); return `<line x1="110" y1="110" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${w}"/>`; };
+      $('#o').innerHTML = `<svg width="220" height="215"><circle cx="110" cy="110" r="90" fill="none" stroke="var(--line)"/><text x="110" y="14" text-anchor="middle">front (0°)</text>${line(lo,'var(--off)',1)}${line(hi,'var(--off)',1)}${line(v.a,'var(--warn)',2)}${line(g,'var(--on)',5)}</svg>
+      <p>Wanted ${v.a}°, turret goes to <b>${g}°</b> (limits ${lo}° to ${hi}°). Servo angle: ${C + sign * g}°.</p>`;
+    });
+  },
+  flywheel(box) {
+    const P = n => num('FlywheelTunables', n), tpr = P('TICKS_PER_REV');
+    box.innerHTML = '<h3>Try it: what the gains do</h3><p class="warn">Toy motor model, invented for illustration. Do not copy numbers from here to the robot.</p>' +
+      slider('rpm','target RPM',2500,5000,100,3500) + slider('kv','kV',0.002,0.007,0.0001,P('kV')) + slider('kp','kP',0,0.03,0.001,P('kP')) + '<div id="o"></div>';
+    bind(['rpm','kv','kp'], v => {
+      const target = v.rpm * tpr / 60; let vel = 0, pts = [];
+      for (let i = 0; i <= 300; i++) {
+        const volts = P('kS') + v.kv * target + v.kp * (target - vel);
+        const power = clamp(volts / 12, -1, 1);
+        const steady = Math.max(0, (power * 12 - 0.15) / 0.0046);
+        vel += (steady - vel) * 0.01 / 0.6;
+        pts.push(`${20 + i * 1.8},${170 - 150 * (vel * 60 / tpr) / 6000}`);
+      }
+      const y = 170 - 150 * v.rpm / 6000;
+      $('#o').innerHTML = `<svg width="580" height="190"><line x1="20" y1="170" x2="560" y2="170" stroke="var(--line)"/><line x1="20" y1="${y}" x2="560" y2="${y}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="480" y="${y-5}">target</text><polyline points="${pts.join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/><text x="260" y="186">time (3 s)</text></svg><p>RPM after 3 s: <b>${Math.round(vel*60/tpr)}</b> (target ${v.rpm})</p>`;
+    });
+  },
+  shooter(box) {
+    const arr = n => tun('ShooterTunables', n).value.replace(/[{}]/g, '').split(',').map(Number);
+    const d = arr('TABLE_DISTANCE_IN'), r = arr('TABLE_RPM');
+    box.innerHTML = `<h3>Try it: the distance table (TABLE mode)</h3><p class="dim">The code currently uses <code>${tun('ShooterTunables','SHOT_SOURCE').value}</code>. The table numbers are placeholders.</p>` + slider('d','distance (in)',12,144,1,72) + '<div id="o"></div>';
+    bind(['d'], v => {
+      let rpm = r[r.length - 1];
+      if (v.d <= d[0]) rpm = r[0]; else for (let i = 1; i < d.length; i++) if (v.d <= d[i]) { rpm = r[i-1] + (r[i]-r[i-1]) * (v.d-d[i-1]) / (d[i]-d[i-1]); break; }
+      const X = x => 30 + x * 3.6, Y = y => 160 - (y - 2000) / 3000 * 140;
+      const pts = [[0, r[0]], ...d.map((x, i) => [x, r[i]]), [144, r[r.length-1]]].map(p => `${X(p[0])},${Y(p[1])}`).join(' ');
+      $('#o').innerHTML = `<svg width="580" height="180"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2"/>${d.map((x,i) => `<circle cx="${X(x)}" cy="${Y(r[i])}" r="4" fill="var(--acc)"/><text x="${X(x)+6}" y="${Y(r[i])+14}">${x} in: ${r[i]}</text>`).join('')}<circle cx="${X(v.d)}" cy="${Y(rpm)}" r="7" fill="var(--warn)"/></svg><p>At ${v.d} in the flywheel is told <b>${Math.round(rpm)} RPM</b>.</p>`;
+    });
+  },
+  flower(box) {
+    const dwell = num('FlowerMechTunables','DWELL_MS'), a = num('FlowerMechTunables','A_STOW_DEG'), b = num('FlowerMechTunables','A_DEPLOY_DEG'), slew = num('FlowerMechTunables','SLEW_DEG_PER_S');
+    box.innerHTML = '<h3>Try it: one press of X</h3><button id="go">Press X</button> <span id="o">STOWED</span>';
+    let h = null;
+    $('#go').onclick = () => {
+      clearInterval(h); const t0 = performance.now(), move = Math.abs(b - a) / slew * 1000;
+      h = setInterval(() => {
+        const o = $('#o'); if (!o) return clearInterval(h);
+        const t = performance.now() - t0;
+        let name = 'STOWED', deg = a;
+        if (t < move) { name = 'DEPLOYING'; deg = a + (b - a) * t / move; }
+        else if (t < move + dwell) { name = 'DWELL'; deg = b; }
+        else if (t < 2 * move + dwell) { name = 'STOWING'; deg = b - (b - a) * (t - move - dwell) / move; }
+        else clearInterval(h);
+        o.innerHTML = `<b>${name}</b> at ${deg.toFixed(0)}°`;
+      }, 40);
+    };
+  }
+};
+let subKey = 'drivetrain';
+function selectSub(k) {
+  subKey = k; const s = SUB[k];
+  const keys = ['drivetrain','odometry','intake','transfer','flywheel','turret','shooter','flower','gate','limelight','servo'];
+  $('#s-sub').innerHTML = `<div class="card">${keys.map(x => `<button data-k="${x}" class="${x===k?'sel':''}">${SUB[x].name}</button> `).join('')}</div>
+    <div class="card"><h2>${s.name} <span class="dim">${s.hw}</span></h2><p>${esc(s.what)}</p>
+    <div class="layer" style="justify-content:flex-start;align-items:center">${s.flow.map(f => `<div class="node" style="cursor:default">${esc(f)}</div>`).join('<span class="dim">▶</span>')}</div>
+    <h3>How to tune it</h3><ol>${s.tune.map(t => `<li>${esc(t)}</li>`).join('')}</ol><button id="rf">Read ${s.file}</button></div>
+    <div class="card" id="widget" ${WIDGET[k] ? '' : 'hidden'}></div>
+    <div class="card"><h3>Every value in ${s.cls}.java</h3><table><tr><th>Name</th><th>Value</th><th>What it does</th></tr>
+    ${DATA.tunables[s.cls].map(f => `<tr><td><code>${f.name}</code>${f.placeholder ? '<span class="badge">PLACEHOLDER</span>' : ''}</td><td><code>${esc(f.value)}</code></td><td>${esc(f.doc)}</td></tr>`).join('')}</table></div>`;
+  $('#s-sub').querySelectorAll('[data-k]').forEach(b => b.onclick = () => selectSub(b.dataset.k));
+  $('#rf').onclick = () => openFile(s.file);
+  if (WIDGET[k]) WIDGET[k]($('#widget'));
+}
+
+/* ---------- 5. files ---------- */
+let fileI = 0;
+function selectFile(i) {
+  fileI = Math.max(0, i);
+  const f = DATA.files[fileI];
+  $('#fname').textContent = f.path; $('#fdesc').textContent = f.desc; $('#fsrc').textContent = f.src; $('#fsrc').scrollTop = 0;
+  $('#flist').querySelectorAll('div').forEach(d => d.classList.toggle('sel', +d.dataset.i === fileI));
+}
+function renderFiles() {
+  let dir = '', list = '';
+  DATA.files.forEach((f, i) => {
+    const d = f.path.slice(0, f.path.lastIndexOf('/'));
+    if (d !== dir) { dir = d; list += `<b>${d}</b>`; }
+    list += `<div data-i="${i}">${f.path.slice(d.length + 1)}</div>`;
+  });
+  $('#s-files').innerHTML = `<div class="row"><div class="card filelist"><input id="q" placeholder="search all code" style="width:100%">${'<span id="flist">' + list + '</span>'}</div>
+    <div class="grow" style="min-width:0;flex-basis:600px"><div class="card"><h2 id="fname"></h2><p id="fdesc"></p></div><pre id="fsrc"></pre></div></div>`;
+  $('#flist').querySelectorAll('div').forEach(d => d.onclick = () => selectFile(+d.dataset.i));
+  $('#q').oninput = e => { const q = e.target.value.toLowerCase(); $('#flist').querySelectorAll('div').forEach(d => { const f = DATA.files[+d.dataset.i]; d.hidden = !!q && !(f.path + f.src).toLowerCase().includes(q); }); };
+  selectFile(DATA.files.findIndex(f => f.path === 'robot/Robot.java'));
+}
+
+/* ---------- 6. line by line ---------- */
+const ORDER = ['Robot','AllianceTeleOp','TwoPlayerTeleOp','SoloTeleOp','RedTeleOp','BlueTeleOp','Lineup','HardwareCheck','Drivebase','Flywheel','FlywheelPIDF','Turret','AxonServo','AxonServoMath','TurretAiming','ShotSolver','ShotTable','Shooter'];
+const clsOf = f => f.path.slice(f.path.lastIndexOf('/') + 1, -5);
+const NOTED = DATA.files.filter(f => f.notes && f.notes.length).sort((a, b) => ((ORDER.indexOf(clsOf(a)) + 1) || 99) - ((ORDER.indexOf(clsOf(b)) + 1) || 99) || a.path.localeCompare(b.path));
+function selectLine(i) {
+  const f = NOTED[i], lines = f.src.split('\n');
+  const code = (a, b) => lines.slice(a, b).map((l, k) => `<span class="ln">${a + k + 1}</span>${esc(l)}`).join('\n').replace(/(\n<span class="ln">\d+<\/span>\s*)+$/, '');
+  const first = f.notes.length ? f.notes[0][0] : lines.length;
+  $('#lbody').innerHTML = `<h2>${f.path}</h2><p>${f.desc}</p><details><summary>package and imports (lines 1 to ${first})</summary><pre>${code(0, first)}</pre></details>` +
+    f.notes.map((n, j) => `<div class="blk"><pre>${code(n[0], j + 1 < f.notes.length ? f.notes[j + 1][0] : lines.length)}</pre><div class="say">${esc(n[1]).replace(/`([^`]+)`/g, '<code>$1</code>')}</div></div>`).join('');
+  $('#lsel').querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
+}
+function renderLine() {
+  $('#s-line').innerHTML = `<div class="card"><p class="dim">Code on the left, what it does on the right. Reading order starts at the top left.</p><div id="lsel">${NOTED.map((f, i) => `<button data-i="${i}">${clsOf(f)}</button> `).join('')}</div></div><div id="lbody"></div>`;
+  $('#lsel').querySelectorAll('button').forEach(b => b.onclick = () => selectLine(+b.dataset.i));
+  if (NOTED.length) selectLine(0);
+}
+
+/* ---------- 7. algorithms ---------- */
+/*ALGO*/
+
+renderLine(); renderAlgo(); renderMap(); renderLoop(); renderSwitch(); renderFiles(); selectSub('drivetrain');
+show(location.hash.slice(1) || 'map');
+</script>
+</body>
+</html>

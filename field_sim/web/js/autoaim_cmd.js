@@ -33,7 +33,7 @@ export const AUTOAIM_DEFAULTS = Object.freeze({
   turretTolDeg: 2,    // mirrors app.js autoHost turret check (2 deg)
   hoodTolDeg: 1.5,    // sim-only default (TeamCode Hood.AT_TARGET_TOL_DEG is 1.5 but marked PLACEHOLDER)
   settleSec: 0.1,     // sim-only default: ready must hold this long (not a robot constant)
-  transferOnStart: false, // mirrors Java RobotSettings.AutoAim.TRANSFER_ON_START (false: do not feed while still aiming)
+  transferOnStart: false, // mirrors Java AutoAimTunables.TRANSFER_ON_START (false: do not feed while still aiming)
 });
 
 /** Seconds allowed for the post-ready firing phase before the command gives up on an empty-hopper signal. */

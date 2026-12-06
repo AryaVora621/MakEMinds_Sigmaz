@@ -1,0 +1,8 @@
+/** ::: The odometry check program. It moves nothing, so it is safe anywhere. The comment lists the push tests.
+@TeleOp(name ::: Listed as "Demo: Pinpoint Dashboard".
+public void runOpMode ::: Open the Pinpoint and wait for PLAY.
+boolean aWas ::: Loop state including distance travelled.
+if (gamepad1.a && !aWas) { ::: A zeroes the pose, Y recalibrates the IMU, B zeroes the distance.
+pin.update(); ::: Read the pose and accumulate distance.
+GoBildaPinpointDriver.DeviceStatus st ::: Status, pose, velocities and turn rate.
+telemetry.addData("raw pod ticks ::: Raw encoder counts: check each pod changes when you push its way.

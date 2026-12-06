@@ -1,0 +1,23 @@
+/** ::: The flower arm's "brain", with no hardware: a state machine fed with time steps.
+public enum State ::: Five states: stowed, deploying, waiting, stowing, faulted.
+// ---- Tunables ::: Copies of the settings; FlowerMech refreshes them every loop.
+/** ::: If feedback never reports arrival, give up waiting after this and carry on.
+private State state ::: State variables. `progress` runs from 0 (stowed) to 1 (deployed); `goal` is where it is heading.
+public State getState ::: Getters.
+public void deploy ::: Only from STOWED.
+/** Also cancels ::: Head back to 0, even mid-deploy.
+public void toggle ::: Stowed deploys, anything else stows.
+/** Clears a fault ::: Reset the fault, block re-faulting for a grace period, and stow.
+public boolean isMoving ::: Deploying or stowing.
+public double clampDt ::: Limit the time step.
+/** ::: Inputs and output of the update.
+public double update ::: THE STATE MACHINE TICK. While faulted, return NaN meaning "do not move".
+boolean settling ::: Skip fault checks for one tick after a state change.
+boolean fault = stalled ::: Fault if a servo is stalled, or the two servos disagree for too long.
+if (slewDegPerS <= 0) { ::: Move progress toward the goal at the slew speed (converted from degrees to a fraction).
+boolean commandArrived ::: "Reached" = command at goal AND (no trusted feedback, or the servo is there, or the wait timed out).
+switch (state) { ::: State transitions.
+case DEPLOYING: ::: Arrived: start the dwell timer.
+case DWELL: ::: Dwell time over: head home.
+case STOWING: ::: Arrived home: done.
+/** Fully deployed ::: Is the arm down right now?

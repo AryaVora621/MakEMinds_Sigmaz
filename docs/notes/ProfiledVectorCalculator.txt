@@ -1,0 +1,7 @@
+/** ::: Pedro's calculator with one change: the drive vector goes through the profile. All error correction stays stock.
+private MotionProfile profile ::: Per-loop values and a cache so the profile runs once per loop.
+public ProfiledVectorCalculator ::: Setup.
+/** ::: AutoDrivebase supplies the loop's measurements.
+public Vector getDriveVector ::: Take Pedro's drive vector; pass through if not moving.
+// Vector magnitudes ::: A vector pointing backwards along the path means braking: do not touch it.
+if (cachedLoopId != loopId) { ::: Apply the profile once and keep the direction.

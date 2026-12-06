@@ -1,0 +1,7 @@
+/** Gate on ::: One servo, two positions. It starts CLOSED. Robot.feedIfReady opens it only while a ready shot is being fed.
+public Gate(HardwareMap ::: Build the servo and close it.
+public void open ::: Set the target angle for open or closed.
+public void toggle ::: Flip.
+public void update ::: Run the servo loop and record the time step.
+/** Capped time step ::: Getters. `isOpen` is what was commanded, not what was measured.
+public boolean atTarget ::: Arrival and stall (stall needs calibrated feedback).

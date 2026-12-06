@@ -1,0 +1,26 @@
+// All five ::: All profile classes are imported so switching is a one-line edit.
+/** ::: Owns the Pedro follower and the motion profile; also the robot's pose source.
+// ===== CHOOSE ::: THE ONE LINE to change to try a different motion profile.
+private final Follower follower ::: The follower, the modified vector calculator and a loop timer.
+private double[] chainStartDistance ::: Bookkeeping: where each path of a chain begins, distance travelled, and timeout state.
+public AutoDrivebase( ::: Build Pedro from Constants and set the start pose.
+calculator = new ::: Replace Pedro's vector calculator with one that passes drive power through the profile.
+/** Builds paths ::: Used to construct paths.
+/** Follows a path chain ::: Start a chain: reset move state and record each segment's starting distance.
+/** Like {@link #followPath(PathChain ::: Same with a deadline.
+public void followPath(PathChain chain) ::: Default: hold the end pose.
+/** Follows a single path ::: Single-path versions.
+/** Holds a pose ::: Position hold; no profile.
+/** Call once per loop, ::: THE FOLLOWER LOOP.
+boolean moving = ::: Only during path following (not teleop, not holding).
+if (moving) { ::: Measure speed and direction along the path and total distance travelled.
+calculator.beginLoop ::: Hand those numbers to the profile, then let Pedro run.
+if (wasBusy && ::: Move just ended: stop the profile.
+/** True while a path is being followed. */ ::: Status and timing.
+/** True while a path is being followed and timeoutS ::: Busy, unless the deadline passed (then flag it).
+/** ::: Loop condition for autonomous: false when done OR timed out.
+/** True if the last move ::: Timeout flag.
+/** Abandons ::: Give up on a path and hold where you are.
+public Follower getFollower ::: Pose, velocity, spin rate and acceleration from Pedro, used by the shooter and fire gate.
+public void setPose ::: Overwrite the pose estimate.
+private void beginMove ::: Reset per-move state and start the profile with the path length.

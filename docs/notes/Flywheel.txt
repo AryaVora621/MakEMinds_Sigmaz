@@ -1,0 +1,34 @@
+/** ::: Two motors on one shaft get identical power. A velocity controller holds the speed. RPM can never exceed the hard ceiling.
+public static final double HARD_MAX_RPM ::: `final` safety ceiling, deliberately not adjustable from Tunables.
+/** Run-away guard: power at ::: Three guard settings: "high power", "barely turning" and how long both may last.
+private final DcMotorEx motor; ::: Motor A (required), motor B (may be null), voltage sensor (may be null), a loop timer and the controller.
+private double targetVelocity ::: State. Velocities are in encoder TICKS per second, not RPM.
+public Flywheel(HardwareMap ::: Set up motor A.
+// The second motor name ::: Try motor B; a wrong name leaves it null and the wheel runs on A alone. (HardwareCheck still requires B in TeleOp.)
+voltageSensor = ::: Take the first voltage sensor if the hub has one.
+controller = new FlywheelPIDF ::: The only controller implementation.
+private static DcMotorEx initMotor ::: Direction, reset encoder, then raw-power mode: our own PIDF does the control, not the motor controller's.
+m.setZeroPowerBehavior ::: FLOAT lets a heavy wheel coast down; BRAKE would stress the gears.
+/** Effective RPM ceiling ::: Uses ShooterTunables.MAX_RPM if sensible, never above the hard ceiling.
+/** ::: Pure function (no hardware) so it can be unit tested.
+static double clampTargetTicks ::: 0, negative or NaN means stop.
+double maxTicks ::: Convert RPM limits to ticks/s (RPM * ticksPerRev / 60), then clamp between min and max.
+/** Sets the target in RPM ::: Converts RPM to ticks/s.
+/** Sets the target in ticks/s ::: All targets pass through the clamp.
+/** The RPM target actually ::: Convert back for telemetry.
+/** True if the second ::: Diagnostics for each motor's own encoder.
+/** True once the run-away ::: Fault flag.
+/** ::: Run-away guard timer. Why: a dead or reversed encoder reads no speed, so the PIDF would hold full power forever.
+static double stallStep ::: Stalled = want to spin AND high power AND speed under the fraction of target. Accumulate time, else reset to 0.
+public double getRpm ::: The speed used for control, in RPM.
+/** Call once per loop ::: THE FLYWHEEL CONTROL LOOP.
+double dt = Math.max ::: Time since last loop, never below 1 ms (avoids dividing by 0).
+velocity = FlywheelTunables ::: Read speed: motor A, or the average of both.
+if (targetVelocity == 0) { ::: Stopping clears a fault.
+stallS = stallStep ::: Advance the guard; trip it after the cut time.
+if (faulted) { ::: Faulted: power 0 and skip the controller.
+double volts = voltageSensor ::: Battery voltage, so the same request gives the same speed on a full or tired battery.
+public void stop() ::: Reset everything and cut power.
+private void setPower ::: Same power to both motors.
+public double getVelocity ::: Raw velocity getter.
+public boolean atTarget ::: Ready when error is within the tolerance (in ticks/s, not RPM).

@@ -1,6 +1,5 @@
 package commands.subsystems.flower_mech;
 
-import robot.RobotSettings;
 
 /**
  * Hardware-free state machine for FlowerMech: deploy, dwell, stow, cancel, fault and grace.
@@ -9,21 +8,21 @@ import robot.RobotSettings;
 public class FlowerMechLogic {
     public enum State { STOWED, DEPLOYING, DWELL, STOWING, FAULTED }
 
-    // ---- Tunables: FlowerMech copies these from RobotSettings.FlowerMech every update; the
-    //      initial values below are the same settings (edit them in RobotSettings, not here). ----
-    public double slewDegPerS = RobotSettings.FlowerMech.SLEW_DEG_PER_S;
-    public double spanDeg = RobotSettings.FlowerMech.A_DEPLOY_DEG - RobotSettings.FlowerMech.A_STOW_DEG;
-    public double dwellMs = RobotSettings.FlowerMech.DWELL_MS;
-    public double syncTolDeg = RobotSettings.FlowerMech.SYNC_TOL_DEG;
-    public double syncFaultMs = RobotSettings.FlowerMech.SYNC_FAULT_MS;
-    public double faultGraceS = RobotSettings.FlowerMech.FAULT_GRACE_S;
-    public double maxDtS = RobotSettings.FlowerMech.MAX_DT_S;
+    // ---- Tunables: FlowerMech copies these from FlowerMechTunables every update; the
+    //      initial values below are the same settings (edit them in FlowerMechTunables, not here). ----
+    public double slewDegPerS = FlowerMechTunables.SLEW_DEG_PER_S;
+    public double spanDeg = FlowerMechTunables.A_DEPLOY_DEG - FlowerMechTunables.A_STOW_DEG;
+    public double dwellMs = FlowerMechTunables.DWELL_MS;
+    public double syncTolDeg = FlowerMechTunables.SYNC_TOL_DEG;
+    public double syncFaultMs = FlowerMechTunables.SYNC_FAULT_MS;
+    public double faultGraceS = FlowerMechTunables.FAULT_GRACE_S;
+    public double maxDtS = FlowerMechTunables.MAX_DT_S;
     /**
      * With trusted feedback, once the command has arrived the servos must report atTarget within this
      * time; after it the move counts as arrived anyway (open-loop fallback). Without it an error between
      * the at-target tolerance and the servo stall tolerance would leave the state machine stuck. <= 0 = wait forever.
      */
-    public double arriveTimeoutMs = RobotSettings.FlowerMech.ARRIVE_TIMEOUT_MS;
+    public double arriveTimeoutMs = FlowerMechTunables.ARRIVE_TIMEOUT_MS;
 
     private State state = State.STOWED;
     private double goal = 0;

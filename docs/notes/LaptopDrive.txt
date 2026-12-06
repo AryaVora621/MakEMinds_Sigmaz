@@ -1,0 +1,15 @@
+/** ::: Drives from a laptop over USB by reading a command file, with strict safety limits.
+@TeleOp(name ::: Listed as "Demo: Laptop Drive".
+private static final File DIR ::: Command and status files.
+public void runOpMode ::: Needs the drivetrain on.
+DIR.mkdirs() ::: Open the Pinpoint and motors.
+// Anything already ::: Ignore commands written before this run.
+while (!isStarted() ::: Wait for PLAY.
+boolean locked ::: Lockout flag, active command and timers.
+try { ::: Main loop: B locks out the laptop, X unlocks.
+if (pollT.milliseconds() ::: Check the file about 25 times a second and accept only new sequence numbers.
+double hf = ::: Priority: any stick overrides, then lockout, then an unexpired laptop command, else stop.
+writeStatus(state ::: Report back to the laptop and the Driver Station.
+} finally { ::: Stop motors.
+private static String read ::: Read the command file; null if unreadable.
+private void writeStatus ::: Write state, sequence and pose.

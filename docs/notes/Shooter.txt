@@ -1,0 +1,22 @@
+/** ::: Flywheel + turret as one unit; either may be switched off.
+private final Flywheel flywheel ::: The two parts, null when off.
+private TurretAiming.Solution ::: Latest solution, whether the operator wants spin, heading, and the last good RPM.
+public Shooter(HardwareMap ::: Build only the enabled parts.
+/** Human-readable ::: Telemetry name.
+public boolean hasFlywheel ::: Which parts exist.
+/** Spin the flywheel ::: Operator A/B.
+/** ::: Called once per loop by Robot.
+public void update ::: Solve the shot from the current state.
+if (solution.ok && turret != null) { ::: Aim the turret even if the flywheel is not spinning.
+// Only a reachable ::: Keep the last good RPM so a momentary bad solution does not stall the wheel.
+if (flywheel != null) { ::: Spin only if the operator asked.
+if (turret != null) { ::: Run the turret and flywheel loops.
+/** True when it is safe ::: Ready: spinning, good solution, flywheel at speed...
+if (turret != null) { ::: ...and turret on target...
+double err = ::: ...or, without a turret, the chassis within the heading tolerance.
+/** Field direction ::: Where a turretless robot must point.
+/** Sends the turret ::: Pass-through to the turret.
+/** Where the turret zero ::: Telemetry helpers.
+/** Turret angle (degrees) ::: Current angle.
+public TurretAiming.Solution getSolution ::: Latest solve.
+public void stop() ::: Stop both and forget the held RPM.

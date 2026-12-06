@@ -1,0 +1,5 @@
+/** ::: A profile can only shape the FORWARD drive power along a path.
+/** Short name ::: Name and start of a move.
+/** ::: The core: given what Pedro wants, return what is allowed. Negative power means braking and must pass through.
+/** The move ended ::: Cleanup.
+/** Reference position ::: Optional logging values.

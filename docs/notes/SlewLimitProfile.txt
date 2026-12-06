@@ -1,0 +1,5 @@
+/** ::: Limits how fast power may RISE from what was last sent.
+public static double START_POWER ::: Settings.
+public String name ::: Start each move from START_POWER.
+public double apply ::: Braking resets the memory. Rising is limited to RISE_PER_S * dt; falling is immediate.
+public void stop ::: Reset.

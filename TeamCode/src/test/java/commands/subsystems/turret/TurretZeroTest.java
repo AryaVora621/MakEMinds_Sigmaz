@@ -38,8 +38,8 @@ public class TurretZeroTest {
 
     @Test
     public void defaultsAreSafe() {
-        assertEquals(Turret.ZeroMode.ZERO_AT_INIT, robot.RobotSettings.Turret.ZERO_MODE);
-        assertTrue(robot.RobotSettings.Turret.PERSIST_MAX_AGE_S > 0);
+        assertEquals(Turret.ZeroMode.ZERO_AT_INIT, commands.subsystems.turret.TurretTunables.ZERO_MODE);
+        assertTrue(commands.subsystems.turret.TurretTunables.PERSIST_MAX_AGE_S > 0);
     }
 
     @Test

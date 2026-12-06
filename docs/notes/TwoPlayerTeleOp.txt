@@ -1,0 +1,9 @@
+/** ::: The two-driver button map.
+public abstract class ::: Builds on AllianceTeleOp; RedTeleOp and BlueTeleOp build on this.
+protected void controls ::: Runs once per loop, after the robot has updated.
+if (gamepad2.x && !xWasDown) { ::: X toggles the flower mech on the press, not while held.
+boolean dpadDown ::: D-pad up or down flips which hive cell is the target.
+if (robot.shooter != null) { ::: A starts the flywheel, B stops it. Skipped entirely if the shooter is off.
+if (robot.drivebase != null) { ::: Drive. Stick Y is negated because pushing forward gives a negative number. Each axis goes through the log curve.
+if (!robot.feedIfReady ::: Right trigger past the threshold asks to feed. Only if we are NOT feeding do the bumpers control the intake.
+if (gamepad1.right_bumper) { ::: Right bumper in, left bumper out, otherwise stop.

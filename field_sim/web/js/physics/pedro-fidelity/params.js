@@ -153,7 +153,7 @@ export const SOURCES = deepFreeze((() => {
   s['pedro.forwardZeroPowerAcceleration'] = PJ + 'FollowerConstants.java defaults() (-41.278 / -59.7819; the field initializers -34.62719 / -78.15554 are overwritten); TeamCode runs the library default (pedroPathing/Constants.java sets none)';
   s['pedro.lateralZeroPowerAcceleration'] = s['pedro.forwardZeroPowerAcceleration'];
   for (const k of Object.keys(MECANUM)) s['mecanum.' + k] = PF + 'drivetrains/MecanumConstants.java field initializer';
-  for (const k of Object.keys(CONSTRAINTS)) s['constraints.' + k] = PJ + 'paths/PathConstraints.java 4-arg ctor; TeamCode RobotSettings.PathFollowing (0.99, 100, 1, 1)';
+  for (const k of Object.keys(CONSTRAINTS)) s['constraints.' + k] = PJ + 'paths/PathConstraints.java 4-arg ctor; TeamCode PathFollowingTunables (0.99, 100, 1, 1)';
   s['plant.tauX'] = s['plant.tauY'] = s['plant.tauW'] = EST + 'kept from the previous Java sim for continuity';
   s['plant.trackWidthIn'] = s['plant.wheelBaseIn'] = EST + 'robot geometry guess; may be replaced from web/js/robotspec.js';
   s['plant.muTraction'] = EST + 'rubber on foam tile; friction-circle limit aTractionMax = muTraction*gIn';

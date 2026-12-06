@@ -1,0 +1,13 @@
+/** ::: A 12 second scripted show of turret and flywheel; the robot does not drive.
+@TeleOp(name ::: Listed as "Demo: Showcase".
+private static final double SPAN_DEG ::: Sweep half-width.
+public void runOpMode ::: Build whatever is available: turret...
+Flywheel fw = null ::: ...and flywheel, recording why if not.
+double span = ::: Limits for sweep and peak RPM; wait for PLAY.
+boolean running ::: Loop state.
+try { ::: Main loop.
+if (gamepad1.dpad_up && !upWas) ::: D-pad sets peak RPM; A starts, B stops, X zeroes the pose.
+double t = running ::: Look up the scripted values for this moment.
+if (turret != null) { ::: Apply to turret and flywheel.
+telemetry.addData("show" ::: Status display.
+} finally { ::: Stop everything.

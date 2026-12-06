@@ -7,15 +7,14 @@ import static org.junit.Assert.assertTrue;
 import org.junit.After;
 import org.junit.Test;
 
-import robot.RobotSettings;
 
 /** Mecanum mix, normalisation and stick curve of {@link Drivebase} (no hardware). Order: FL, FR, BL, BR. */
 public class DrivebaseMixTest {
-    private final double savedStrength = RobotSettings.Drivetrain.LOG_STRENGTH;
+    private final double savedStrength = DrivetrainTunables.LOG_STRENGTH;
 
     @After
     public void restore() {
-        RobotSettings.Drivetrain.LOG_STRENGTH = savedStrength;
+        DrivetrainTunables.LOG_STRENGTH = savedStrength;
     }
 
     @Test
@@ -71,9 +70,9 @@ public class DrivebaseMixTest {
 
     @Test
     public void logScaleWithInvalidStrengthIsLinearNotNaN() {
-        RobotSettings.Drivetrain.LOG_STRENGTH = 0;
+        DrivetrainTunables.LOG_STRENGTH = 0;
         assertEquals(0.4, Drivebase.logScale(0.4), 0);
-        RobotSettings.Drivetrain.LOG_STRENGTH = -3;
+        DrivetrainTunables.LOG_STRENGTH = -3;
         assertEquals(-0.4, Drivebase.logScale(-0.4), 0);
     }
 }

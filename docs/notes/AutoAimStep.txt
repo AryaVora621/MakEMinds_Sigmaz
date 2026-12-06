@@ -1,0 +1,14 @@
+/** ::: Non-blocking version: one tick per call, so other things can run in parallel. It never calls robot.update() itself.
+/** Hardware seam ::: Interface to the robot, replaceable by a fake in tests.
+private final Port port ::: Settings and state.
+public AutoAimStep( ::: Constructor.
+/** Builds a step bound ::: Adapters that connect the interface to a real Robot.
+Port p = new Port ::: Each method null-checks what it needs.
+/** Starts (or restarts) ::: Reset and spin the wheel.
+/** One tick ::: Do one step.
+if (inShootPhase) { ::: Shooting phase: feed when allowed until time runs out.
+boolean present ::: Aiming phase: run the logic and move the transfer.
+if (out.done) { ::: Aimed or timed out: either start shooting or finish.
+public boolean isFinished ::: Status.
+/** ::: Stop the intake; the flywheel keeps spinning on purpose.
+/** True if aim was reached ::: Results.

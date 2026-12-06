@@ -1,0 +1,22 @@
+public class Tuning ::: BLOCK-LEVEL NOTES: this file is Pedro Pathing's library tuner code, so it is explained per tuner, not per line. This part builds the on-screen menu.
+class LocalizationTest ::: Drive around and watch x, y, heading. Use it to confirm odometry before tuning anything else.
+class ForwardTuner ::: Pull the robot forward a set distance; prints a forward multiplier.
+class LateralTuner ::: Pull right a set distance; prints a strafe multiplier.
+class TurnTuner ::: Turn a set angle by hand; prints a turn multiplier.
+class ForwardVelocityTuner ::: Drives full power forward and measures top speed (xVelocity). Needs a long clear run.
+class LateralVelocityTuner ::: Same sideways (yVelocity).
+class ForwardZeroPowerAccelerationTuner ::: Gets up to speed, cuts power, measures how quickly it slows down.
+class LateralZeroPowerAccelerationTuner ::: Same sideways.
+class PredictiveBrakingTuner ::: Drives back and forth braking from different speeds; prints kFriction and kBraking.
+class TranslationalTuner ::: Hold position while you push it sideways: tunes the position-error PIDF.
+class HeadingTuner ::: Hold heading while you twist it: tunes the heading PIDF.
+class DriveTuner ::: Drives a line back and forth: tunes the along-path PIDF.
+class Line extends ::: Test: a straight line.
+class CentripetalTuner ::: Drives a curve back and forth: tunes the correction for cornering.
+class Triangle ::: Test: a triangle.
+class Circle ::: Test: a circle.
+class AnalogMinMaxTuner ::: Swerve only. This robot is mecanum, so ignore the swerve tools.
+class SwerveOffsetsTest ::: Swerve only.
+class SwerveTurnTest ::: Swerve only.
+class OffsetsTuner ::: With offsets at 0, turn 180 degrees; prints the pod offsets strafeX and forwardY.
+class Drawing ::: Draws the robot and path on the Panels dashboard.

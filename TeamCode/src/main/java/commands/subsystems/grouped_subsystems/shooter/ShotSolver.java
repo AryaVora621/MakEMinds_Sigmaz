@@ -16,7 +16,7 @@ import java.util.List;
  * Given one extra requirement (entry angle, hood angle, launch speed, or minimum speed) the flight
  * time T is the root of a quartic, and the aim direction follows from T.
  *
- * Air drag is ignored; calibrate with RobotSettings.TurretAiming.RPM_SCALE on the real robot.
+ * Air drag is ignored; calibrate with ShooterTunables.RPM_SCALE on the real robot.
  */
 public final class ShotSolver {
     private ShotSolver() {

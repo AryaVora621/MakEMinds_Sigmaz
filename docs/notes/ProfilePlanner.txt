@@ -1,0 +1,15 @@
+/** ::: Pure math: a plan is a list of segments, each with constant jerk (rate of change of acceleration).
+private ProfilePlanner ::: Utility class.
+public static final class Plan ::: Arrays holding up to eight segments.
+/** Appends a segment ::: Each new segment starts where the previous one ended: integrate time, position and velocity.
+dur[n] = duration ::: Store it.
+/** Writes {position ::: Before the start: zero. After the end: at the target, stopped.
+int k = n - 1 ::: Find the active segment and evaluate the cubic position, quadratic speed and linear acceleration.
+/** Trapezoidal speed ::: Reject invalid input with an empty plan.
+double vp = vmax ::: Distance to reach cruise speed is v^2/(2a). If twice that exceeds the move, it becomes a triangle with a lower peak.
+double ta = vp / amax ::: Three segments: accelerate, cruise, decelerate.
+/** ::: S-curve.
+double vp = vmax; ::: If the full speed does not fit in the distance, bisect to find the highest peak speed that does.
+double tj, ta, ap ::: Does acceleration reach its limit? tj = time of each jerk ramp, ta = time at constant acceleration, ap = peak acceleration.
+double tc = ::: Cruise time, then seven segments: +jerk, constant, -jerk, cruise, -jerk, constant, +jerk.
+/** Distance covered ::: Distance to reach speed vp = average speed (vp/2) times acceleration time.

@@ -1,0 +1,5 @@
+/** Pure timeline ::: The show's timeline as pure functions of time.
+public static final double DURATION_S ::: Key times.
+/** Turret target ::: Triangle-wave sweep, then rest.
+/** Flywheel RPM request ::: Ramp up, hold, ramp down.
+public static String phase ::: Description of the current moment.

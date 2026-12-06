@@ -1,0 +1,1 @@
+/** Hardware-free ::: One helper: limit a time step to 0..max.

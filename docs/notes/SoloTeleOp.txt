@@ -1,0 +1,8 @@
+/** ::: The one-driver button map.
+public abstract class ::: Builds on AllianceTeleOp; RedSoloTeleOp and BlueSoloTeleOp build on this.
+protected void controls ::: Runs once per loop, after the robot has updated.
+if (gamepad1.x && !xWasDown) ::: X toggles the flower mech on the press.
+boolean dpadDown ::: D-pad up or down flips which hive cell is the target.
+if (robot.drivebase != null) ::: Drive, same as the two-driver program.
+boolean shoot ::: Holding the right trigger spins the shooter; releasing stops it.
+// feedIfReady ::: When ready, this feeds and opens the gate. Otherwise the gate stays closed and the intake and transfer keep collecting.

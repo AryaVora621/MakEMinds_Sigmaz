@@ -1,0 +1,4 @@
+/** ::: A tiny file: everything except the alliance comes from SoloTeleOp.
+@TeleOp(name ::: Puts it on the Driver Station under TeleOp.
+public class ::: `extends` means it gets all the driving code from SoloTeleOp.
+protected Alliance ::: Returns BLUE.

@@ -1,0 +1,15 @@
+/** ::: Read the usage example: drive to a spot, then call AutoAim.run.
+private AutoAim() ::: Static helpers only.
+/** ::: Short form using the default timeout.
+/** ::: Full form.
+public static boolean run(Robot robot, BooleanSupplier opModeActive, double timeoutS ::: Signature.
+if (robot == null ::: No flywheel means nothing to do.
+robot.shooter.setSpinning ::: Start the wheel and create the state machine.
+boolean aimed = false ::: Phase 1: loop until aimed or timed out.
+AutoAimLogic.Output out ::: Ask the logic whether to run the transfer.
+if (perLoop != null) { ::: Optional telemetry callback, then exit when done.
+if (!shootAfter) { ::: Only aiming was wanted.
+// Shoot-after phase ::: Phase 2: feed whenever allowed, for a bounded time.
+} finally { ::: Always stop the intake, even on an error.
+private static void feed ::: Null-safe helpers.
+/** ::: Telemetry text.

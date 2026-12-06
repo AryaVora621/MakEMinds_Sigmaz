@@ -1,0 +1,6 @@
+/** ::: The camera is used only for a small aim correction.
+private final Limelight3A ::: Camera, validity flag and horizontal offset.
+public Limelight(HardwareMap ::: Select the pipeline and start streaming.
+public void update ::: Accept a result only if valid and recent.
+/** True if the camera ::: Getters.
+public void stop ::: Stop the camera.

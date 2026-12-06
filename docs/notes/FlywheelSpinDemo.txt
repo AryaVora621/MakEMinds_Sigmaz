@@ -1,0 +1,13 @@
+/** ::: The flywheel tuning program. Keep clear of the wheel.
+@TeleOp(name ::: Listed as "Demo: Flywheel Spin".
+private static final double RAMP ::: The request ramps up so the controller is not slammed.
+public void runOpMode ::: Build only the flywheel, reporting why if it cannot.
+VoltageSensor vs ::: Battery reading and default target; wait for PLAY.
+boolean spin = false ::: Loop state.
+try { ::: Main loop.
+if (gamepad1.dpad_up && !upWas) ::: D-pad adjusts the target by 100 or 500. A spins, B stops.
+if (fw != null) { ::: Ramp the command toward the target and run the flywheel loop.
+telemetry.addData("state" ::: Shows the guard if tripped.
+if (fw == null) { ::: The numbers you tune with: effective target, motor A and B rpm, controller rpm, at target.
+telemetry.addData("battery ::: Battery voltage.
+} finally { ::: Stop the wheel.

@@ -1,11 +1,11 @@
 package commands.subsystems.turret;
 
+import commands.subsystems.servo.AxonServoTunables;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import commands.subsystems.servo.AxonServo;
-import robot.RobotSettings;
 
 /**
  * Turret driven by two Axon servos in positional mode, both on the same pinion (60T each into a 20T pinion,
@@ -15,7 +15,7 @@ import robot.RobotSettings;
  * The servos hold their own position, so there is no angle controller: setTargetAngle() just commands them
  * (clamped to TurretLimits and to the servo travel).
  * There is no turret encoder yet, so the angle read back is an estimate that moves toward the target at
- * RobotSettings.Turret.ASSUMED_SPEED_DEG_PER_S, or the Axon analog feedback once RobotSettings.AxonServo.FEEDBACK_CALIBRATED is set.
+ * TurretTunables.ASSUMED_SPEED_DEG_PER_S, or the Axon analog feedback once AxonServoTunables.FEEDBACK_CALIBRATED is set.
  *
  * ZERO / PERSIST
  *   Servo position is absolute, so 0 deg is always the servo mid-travel. {@link ZeroMode#PERSIST_FROM_LAST_OPMODE}
@@ -27,7 +27,7 @@ import robot.RobotSettings;
 public class Turret {
     public enum ZeroMode { ZERO_AT_INIT, PERSIST_FROM_LAST_OPMODE }
 
-    // Tunable values (names, directions, centre, speeds, zero mode) live in robot.RobotSettings.Turret.
+    // Tunable values (names, directions, centre, speeds, zero mode) live in commands.subsystems.turret.TurretTunables.
 
     static final String SRC_PERSISTED = "persisted from last OpMode";
     static final String SRC_ZERO = "zero at init";
@@ -84,14 +84,14 @@ public class Turret {
     }
 
     public Turret(HardwareMap hardwareMap) {
-        servoA = new AxonServo(hardwareMap, RobotSettings.Turret.SERVO_A_NAME, RobotSettings.Turret.FEEDBACK_A_NAME);
-        servoA.setReversed(RobotSettings.Turret.SERVO_A_REVERSED);
-        servoB = new AxonServo(hardwareMap, RobotSettings.Turret.SERVO_B_NAME, RobotSettings.Turret.FEEDBACK_B_NAME);
-        servoB.setReversed(RobotSettings.Turret.SERVO_B_REVERSED);
+        servoA = new AxonServo(hardwareMap, TurretTunables.SERVO_A_NAME, TurretTunables.FEEDBACK_A_NAME);
+        servoA.setReversed(TurretTunables.SERVO_A_REVERSED);
+        servoB = new AxonServo(hardwareMap, TurretTunables.SERVO_B_NAME, TurretTunables.FEEDBACK_B_NAME);
+        servoB.setReversed(TurretTunables.SERVO_B_REVERSED);
 
-        boolean wantPersist = RobotSettings.Turret.USE_PERSISTED_ANGLE || RobotSettings.Turret.ZERO_MODE == ZeroMode.PERSIST_FROM_LAST_OPMODE;
+        boolean wantPersist = TurretTunables.USE_PERSISTED_ANGLE || TurretTunables.ZERO_MODE == ZeroMode.PERSIST_FROM_LAST_OPMODE;
         double ageS = persistedValid ? (System.nanoTime() - persistedSavedNanos) / 1e9 : 0;
-        zeroSource = decideZero(wantPersist, persistedValid, ageS, RobotSettings.Turret.PERSIST_MAX_AGE_S);
+        zeroSource = decideZero(wantPersist, persistedValid, ageS, TurretTunables.PERSIST_MAX_AGE_S);
         double start = 0;
         if (zeroSource.startsWith(SRC_PERSISTED)) {
             start = persistedAngleDeg;
@@ -102,8 +102,8 @@ public class Turret {
         targetAngle = start;
         // Where the servos physically are at init is unknown unless an earlier OpMode saved it, so atTarget()
         // stays false until they have had time to reach the start angle from there (or from the worst case).
-        boolean known = usePersisted(true, persistedValid, ageS, RobotSettings.Turret.PERSIST_MAX_AGE_S) && !Double.isNaN(persistedAngleDeg);
-        settleRemainingS = settleTimeS(start, known, persistedAngleDeg, minAngle(), maxAngle(), RobotSettings.Turret.ASSUMED_SPEED_DEG_PER_S);
+        boolean known = usePersisted(true, persistedValid, ageS, TurretTunables.PERSIST_MAX_AGE_S) && !Double.isNaN(persistedAngleDeg);
+        settleRemainingS = settleTimeS(start, known, persistedAngleDeg, minAngle(), maxAngle(), TurretTunables.ASSUMED_SPEED_DEG_PER_S);
         command(targetAngle);
     }
 
@@ -130,12 +130,12 @@ public class Turret {
 
     /** Lowest reachable turret angle: the soft limit or the servo travel, whichever is tighter. */
     static double minAngle() {
-        return Math.max(TurretLimits.min(), servoRange(RobotSettings.Turret.CENTER_SERVO_DEG, RobotSettings.AxonServo.TRAVEL_DEG, RobotSettings.Turret.TURRET_REVERSED)[0]);
+        return Math.max(TurretLimits.min(), servoRange(TurretTunables.CENTER_SERVO_DEG, AxonServoTunables.TRAVEL_DEG, TurretTunables.TURRET_REVERSED)[0]);
     }
 
     /** Highest reachable turret angle: the soft limit or the servo travel, whichever is tighter. */
     static double maxAngle() {
-        return Math.min(TurretLimits.max(), servoRange(RobotSettings.Turret.CENTER_SERVO_DEG, RobotSettings.AxonServo.TRAVEL_DEG, RobotSettings.Turret.TURRET_REVERSED)[1]);
+        return Math.min(TurretLimits.max(), servoRange(TurretTunables.CENTER_SERVO_DEG, AxonServoTunables.TRAVEL_DEG, TurretTunables.TURRET_REVERSED)[1]);
     }
 
     private static double clampTarget(double deg) {
@@ -166,7 +166,7 @@ public class Turret {
         command(targetAngle);
         servoA.update();
         servoB.update();
-        double dt = Math.min(dtTimer.seconds(), RobotSettings.Turret.MAX_DT_S);
+        double dt = Math.min(dtTimer.seconds(), TurretTunables.MAX_DT_S);
         dtTimer.reset();
         if (!started) {        // the servos only start moving on this first update (AxonServo writes nothing before)
             started = true;
@@ -176,7 +176,7 @@ public class Turret {
         if (servoA.feedbackTrusted()) {
             angle = servoToAngle(servoA.getPositionDeg());
         } else {
-            angle = estimateStep(angle, targetAngle, RobotSettings.Turret.ASSUMED_SPEED_DEG_PER_S, dt);
+            angle = estimateStep(angle, targetAngle, TurretTunables.ASSUMED_SPEED_DEG_PER_S, dt);
         }
     }
 
@@ -225,17 +225,17 @@ public class Turret {
     /** True when the angle (feedback or estimate) is within tolerance of the target and the init settle time is over. */
     public boolean atTarget() {
         if (settleRemainingS > 0 && !servoA.feedbackTrusted()) return false;
-        return Math.abs(targetAngle - angle) <= RobotSettings.Turret.AT_TARGET_TOLERANCE_DEG;
+        return Math.abs(targetAngle - angle) <= TurretTunables.AT_TARGET_TOLERANCE_DEG;
     }
 
     private void command(double turretDeg) {
-        double servoDeg = RobotSettings.Turret.CENTER_SERVO_DEG + (RobotSettings.Turret.TURRET_REVERSED ? -turretDeg : turretDeg);
+        double servoDeg = TurretTunables.CENTER_SERVO_DEG + (TurretTunables.TURRET_REVERSED ? -turretDeg : turretDeg);
         servoA.setTargetDeg(servoDeg);
         servoB.setTargetDeg(servoDeg);
     }
 
     private static double servoToAngle(double servoDeg) {
-        double d = servoDeg - RobotSettings.Turret.CENTER_SERVO_DEG;
-        return RobotSettings.Turret.TURRET_REVERSED ? -d : d;
+        double d = servoDeg - TurretTunables.CENTER_SERVO_DEG;
+        return TurretTunables.TURRET_REVERSED ? -d : d;
     }
 }

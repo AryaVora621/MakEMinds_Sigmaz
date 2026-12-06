@@ -46,7 +46,13 @@ field constants, turret aiming math, ball sensing, intake/transfer logic and the
 
 | Name | Group | Class |
 |---|---|---|
-| Two Player TeleOp | TeleOp | `commands.teleop.TwoPlayerTeleOp` |
+| Red TeleOp | TeleOp | `commands.teleop.RedTeleOp` |
+| Blue TeleOp | TeleOp | `commands.teleop.BlueTeleOp` |
+| Red Solo TeleOp (one driver) | TeleOp | `commands.teleop.RedSoloTeleOp` |
+| Blue Solo TeleOp (one driver) | TeleOp | `commands.teleop.BlueSoloTeleOp` |
+| Red / Blue Park Auto | Auto | `commands.autonomous.routes` (drive to the loading zone) |
+| Red / Blue One, Two, Three Tip Auto | Auto | `commands.autonomous.routes` (poses and timings in `RouteTunables`; untested on a robot) |
+| Pollen Nectar Switch Tester | Test | `commands.teleop.PollenNectarTester` (find the carriage servo positions) |
 | Drivetrain Test | Test | `commands.teleop.DrivetrainTest` (spin one wheel at a time to check motor directions) |
 | Tuning | Pedro Pathing | `pedroPathing.Tuning` (Pedro tuning menu) |
 | Demo: Pinpoint Dashboard | Demo | `commands.teleop.demo.PinpointDashboard` (live pose, velocity, status; moves nothing) |
@@ -59,21 +65,29 @@ Demo OpModes: B always stops, missing devices show "NOT FOUND" instead of crashi
 
 ## Settings
 
-Every value you would normally edit (hardware config names, motor and servo directions, powers, servo angles,
-soft limits, thresholds, gains, timings and feature switches such as `USE_SHOOTER` or `USE_GATE`) lives in one
-file: `TeamCode/src/main/java/robot/RobotSettings.java`.
+Each subsystem has its own `<Name>Tunables.java` next to its code (config names, directions, powers, angles,
+limits, gains, timings). Fields have units, and `PLACEHOLDER` marks values still to be measured on the robot.
+Changing a value needs a rebuild and redeploy.
 
-- The file has one nested class per subsystem, named after it (`RobotSettings.Robot`, `Drivetrain`, `Odometry`,
-  `Flywheel`, `Turret`, `BallSensor`, `LaneSorter`, `Limelight`, ...). The header comment lists every section in
-  order; search for `class <Name>` to jump to one. Each field has a comment with its units, and `PLACEHOLDER`
-  marks values that still have to be measured on the robot.
-- The code reads them as `RobotSettings.<Section>.<FIELD>`. Changing a value needs a rebuild and redeploy.
-- `RobotSettings.Robot` holds the robot lineup (alliance, which optional hardware is fitted, intake auto-stop).
-- Not in this file: Pedro Pathing follower tuning (PIDF, mass, braking) stays in `pedroPathing/Constants.java`,
-  where Pedro's tuning OpModes tell you to paste it (motor names, pod offsets and path constraints come from
-  `RobotSettings`). Field geometry stays in `commands/field/FieldConstants.java`, the Pedro tuning OpModes in
-  `pedroPathing/Tuning.java`, and the motion-profile classes in `commands/autonomous/motion_profiling/` keep
-  their own constants. The flywheel safety ceiling `Flywheel.HARD_MAX_RPM` is final in code on purpose.
+### Turning subsystems on and off
+
+Set `ENABLED` in that subsystem's Tunables file. A switched-off subsystem is never constructed, its hardware is
+not required in the robot configuration, and its field in `Robot` is `null`.
+
+| Switch | Default | Needs |
+|---|---|---|
+| `DrivetrainTunables` | on | |
+| `OdometryTunables` | on | drivetrain |
+| `IntakeTunables`, `TransferTunables` | on | |
+| `FlywheelTunables`, `TurretTunables` | on | odometry (not needed by the bench demo OpModes) |
+| `FlowerMechTunables`, `GateTunables`, `LimelightTunables` | on | |
+| `PollenNectarTunables` | off | measured positions (use the tester) |
+
+The demo and test OpModes obey the switches too. The Pedro `Tuning` OpModes do not.
+
+Not in a Tunables file: Pedro follower tuning stays in `pedroPathing/Constants.java`, field geometry in
+`commands/field/FieldConstants.java`, the motion-profile classes keep their own constants, and the flywheel safety
+ceiling `Flywheel.HARD_MAX_RPM` is final in code on purpose.
 
 ## Field simulator (`field_sim/`)
 
@@ -99,27 +113,17 @@ for controls. The robot-to-sim bridge has been removed from TeamCode, so the rob
 
 ## Project structure (`TeamCode/src/main/java`)
 
-- `commands.autonomous`: `AutoDrivebase` (path following with a motion profile) and `AutoAim` / `AutoAimStep`
-  (aim-and-shoot command for autonomous routines).
-- `commands.autonomous.motion_profiling`: `MotionProfile` strategies (`NoProfile`, `PowerRampProfile`,
-  `SlewLimitProfile`, `TrapezoidProfile`, `SCurveProfile`) and `ProfilePlanner`.
-- `commands.field`: `Alliance` and `FieldConstants` (field geometry, hive aim points, AprilTag IDs).
-- `commands.subsystems.ball_sensing`: ball color/count tracking logic and sensors.
-- `commands.subsystems.drivebase`, `intake`, `transfer`, `gate`, `flower_mech`: mechanism subsystems.
-- `commands.subsystems.sorting`: `LaneSorter` (colour sensor drives the lane gate).
-- `commands.subsystems.flywheel`: `Flywheel` with a PIDF controller.
-- `commands.subsystems.servo`: Axon servo helpers.
-- `commands.subsystems.turret`: `Turret` (two Axon servos), soft limits, and `TurretAiming` (setpoints for turret angle, launch elevation, RPM).
-- `commands.subsystems.grouped_subsystems`: combined subsystems (`intake_transfer`, `shooter` with `ShotSolver`
-  and `ShotTable`).
-- `commands.subsystems.limelight`: Limelight 3A vision trim (odometry pod settings are in `RobotSettings.Odometry`).
-- `commands.teleop`: driver-controlled OpModes (`TwoPlayerTeleOp`, `DrivetrainTest`).
-- `pedroPathing`: Pedro `Constants` (follower tuning; drive and localizer values read from `RobotSettings`) and
-  the `Tuning` OpMode.
-- `robot`: `RobotSettings` (all editable values, see Settings above), `Robot` (wires the subsystems together;
-  the feature switches `USE_SHOOTER`, `USE_LIMELIGHT`, `USE_BALL_TRACKER`, `USE_FLOWER_MECH`, `USE_GATE`,
-  `USE_COLOR_SORT` are in `RobotSettings.Robot`) and `HardwareCheck`. `Robot.stop()` at the end of an autonomous
-  saves the pose; `TwoPlayerTeleOp` starts from it once (else from `RobotSettings.TeleOp.FALLBACK_*`).
+- `robot`: `Robot` (builds the enabled subsystems), `Lineup` (decides what is enabled), `HardwareCheck`,
+  `RobotTunables`. `Robot.stop()` at the end of an autonomous saves the pose; `TwoPlayerTeleOp` starts from it once.
+- `commands.subsystems.<name>`: `drivebase`, `odom_pods`, `intake`, `transfer`, `flywheel`, `turret`,
+  `flower_mech`, `gate`, `limelight`, and `servo` (shared Axon servo code). Each has its Tunables file.
+- `commands.subsystems.grouped_subsystems`: `intake_transfer`, and `shooter` (`Shooter`, `ShotSolver`, `ShotTable`,
+  `ShooterTunables`).
+- `commands.autonomous`: `AutoDrivebase`, `AutoAim` / `AutoAimStep`, and their Tunables files.
+- `commands.autonomous.motion_profiling`: drive motion profiles.
+- `commands.field`: `Alliance` and `FieldConstants`.
+- `commands.teleop`: `AllianceTeleOp` (shared startup), `TwoPlayerTeleOp`, `SoloTeleOp`, the Red/Blue versions of both, `DrivetrainTest`, `TeleOpTunables`, and the `demo` OpModes.
+- `pedroPathing`: Pedro `Constants` and the `Tuning` OpMode.
 
 ## License
 

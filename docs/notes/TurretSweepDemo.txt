@@ -1,0 +1,15 @@
+/** ::: The turret tuning program. Note: "feedback" is only an estimate until calibrated, so watch the real turret.
+@TeleOp(name ::: Listed as "Demo: Turret Sweep".
+private enum Mode ::: Hold, sweep or return to centre.
+public void runOpMode ::: Check the turret is on and both servos exist.
+Turret turret = null ::: Build it.
+double limit = ::: Sweep half-span and speed, kept inside the soft limits.
+while (!isStarted() ::: Wait for PLAY; nothing moves yet.
+Mode mode = Mode.HOLD ::: Loop state.
+try { ::: Main loop.
+if (gamepad1.dpad_up && !upWas) ::: D-pad changes span and speed.
+if (gamepad1.b) mode ::: B hold, A sweep, X centre.
+if (mode == Mode.SWEEP) { ::: Move the command gradually; reverse at each end.
+if (turret != null) { ::: Command the turret.
+telemetry.addData("mode" ::: Commanded angle, reported angle, error and raw feedback.
+} finally { ::: Save the angle on exit.

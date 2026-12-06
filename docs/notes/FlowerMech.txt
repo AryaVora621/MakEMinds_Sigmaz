@@ -1,0 +1,11 @@
+/** ::: Hardware side of the flower arm: one servo today, two supported.
+private final AxonServo a, b ::: Servos, the state machine and a timer.
+public FlowerMech ::: Build servo A, and B only if SERVO_COUNT is 2 or more; start stowed.
+public void deploy ::: Commands go to the state machine.
+/** Clears a fault ::: Refresh settings first so the grace time is current.
+public void update ::: Each loop: time step, update servos, run the state machine, command the result.
+public boolean isDeployed ::: Status queries.
+private void applyTunables ::: Copy settings into the state machine.
+private void command ::: Progress 0..1 is mapped linearly between stow and deploy angle for each servo.
+private boolean trusted ::: Feedback trust, arrival and stall, combined across both servos.
+/** A/B disagreement ::: Compare the two servos' progress fractions; only possible with two servos and trusted feedback.

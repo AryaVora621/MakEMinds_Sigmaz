@@ -1,5 +1,7 @@
 package commands.teleop.demo;
 
+import commands.subsystems.servo.AxonServoTunables;
+import commands.subsystems.turret.TurretTunables;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -7,7 +9,6 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import commands.subsystems.turret.Turret;
 import commands.subsystems.turret.TurretLimits;
-import robot.RobotSettings;
 
 /**
  * Sweeps the turret left and right under servo control, between +/- a span that always stays inside TurretLimits
@@ -18,7 +19,7 @@ import robot.RobotSettings;
  *   D-pad left / right = sweep speed (default 25 deg/s, 10 to 60)
  *
  * "commanded" is the angle sent to the servos. "feedback" is the angle the Turret reports: until
- * RobotSettings.AxonServo.FEEDBACK_CALIBRATED is true that is only an ESTIMATE that chases the command, so it will
+ * AxonServoTunables.FEEDBACK_CALIBRATED is true that is only an ESTIMATE that chases the command, so it will
  * follow the command whether or not the servos really moved. Watch the turret itself.
  */
 @TeleOp(name = "Demo: Turret Sweep", group = "Demo")
@@ -29,9 +30,11 @@ public class TurretSweepDemo extends LinearOpMode {
     public void runOpMode() {
         telemetry.setMsTransmissionInterval(50);
         String missing = "";
-        try {
-            if (hardwareMap.tryGet(Servo.class, RobotSettings.Turret.SERVO_A_NAME) == null) missing += " \"" + RobotSettings.Turret.SERVO_A_NAME + "\"";
-            if (hardwareMap.tryGet(Servo.class, RobotSettings.Turret.SERVO_B_NAME) == null) missing += " \"" + RobotSettings.Turret.SERVO_B_NAME + "\"";
+        if (!TurretTunables.ENABLED) {
+            missing = " switched off (TurretTunables.ENABLED = false)";
+        } else try {
+            if (hardwareMap.tryGet(Servo.class, TurretTunables.SERVO_A_NAME) == null) missing += " \"" + TurretTunables.SERVO_A_NAME + "\"";
+            if (hardwareMap.tryGet(Servo.class, TurretTunables.SERVO_B_NAME) == null) missing += " \"" + TurretTunables.SERVO_B_NAME + "\"";
         } catch (RuntimeException e) {
             missing += " (could not query the hardware map)";
         }

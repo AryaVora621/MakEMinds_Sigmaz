@@ -5,7 +5,10 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import commands.subsystems.intake.Intake;
 import commands.subsystems.transfer.Transfer;
 
-/** Intake and transfer kept in sync: the transfer always runs in the same direction as the intake. No sensors. */
+/**
+ * Intake and transfer kept in sync: the transfer always runs in the same direction as the intake. No sensors.
+ * Either one can be switched off; the other still works.
+ */
 public class IntakeTransfer {
     enum Mode { STOPPED, FORWARD, BACKWARD, FEED }
 
@@ -13,27 +16,28 @@ public class IntakeTransfer {
     private final Transfer transfer;
     private Mode mode = Mode.STOPPED;
 
-    public IntakeTransfer(HardwareMap hardwareMap) {
-        intake = new Intake(hardwareMap);
-        transfer = new Transfer(hardwareMap);
+    /** A part passed as false is never built. */
+    public IntakeTransfer(HardwareMap hardwareMap, boolean hasIntake, boolean hasTransfer) {
+        intake = hasIntake ? new Intake(hardwareMap) : null;
+        transfer = hasTransfer ? new Transfer(hardwareMap) : null;
     }
 
     public void forward() {
         mode = Mode.FORWARD;
-        intake.forward();
-        transfer.forward();
+        if (intake != null) intake.forward();
+        if (transfer != null) transfer.forward();
     }
 
     public void backward() {
         mode = Mode.BACKWARD;
-        intake.backward();
-        transfer.backward();
+        if (intake != null) intake.backward();
+        if (transfer != null) transfer.backward();
     }
 
     public void stop() {
         mode = Mode.STOPPED;
-        intake.stop();
-        transfer.stop();
+        if (intake != null) intake.stop();
+        if (transfer != null) transfer.stop();
     }
 
     /**
@@ -42,8 +46,8 @@ public class IntakeTransfer {
      */
     public void feed() {
         mode = Mode.FEED;
-        intake.forward();
-        transfer.forward();
+        if (intake != null) intake.forward();
+        if (transfer != null) transfer.forward();
     }
 
     /** True while the intake is being driven backward (outtake). */

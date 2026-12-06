@@ -1,6 +1,7 @@
 package commands.subsystems.turret;
 
-import robot.RobotSettings;
+import commands.subsystems.flywheel.FlywheelTunables;
+import commands.subsystems.grouped_subsystems.shooter.ShooterTunables;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -15,7 +16,7 @@ import org.junit.Test;
 
 /**
  * Pure-math tests of {@link TurretAiming} for the real hardware: fixed launch elevation (no hood) and a
- * two-Axon turret limited to the servo window RobotSettings.TurretLimits (+-125 deg). No hardware is touched.
+ * two-Axon turret limited to the servo window TurretTunables (+-125 deg). No hardware is touched.
  *
  * Geometry used: red hive aim point (59.25, 88.483) with the far cell up. A robot at (144, 132) facing the
  * aim point is a clean reachable shot at the fixed 45 deg launch. A robot at (144, 12) is on the wrong side
@@ -32,47 +33,47 @@ public class TurretAimingTest {
 
     @Before
     public void setUp() {
-        savedSource = RobotSettings.TurretAiming.SHOT_SOURCE;
-        savedLatency = RobotSettings.TurretAiming.USE_LATENCY_COMPENSATION;
-        savedMove = RobotSettings.TurretAiming.USE_SHOOT_ON_THE_MOVE;
-        savedVision = RobotSettings.TurretAiming.USE_VISION_TRIM;
-        savedRising = RobotSettings.TurretAiming.ALLOW_RISING_ARRIVAL;
-        savedMaxRpm = RobotSettings.TurretAiming.MAX_RPM;
-        savedScale = RobotSettings.TurretAiming.RPM_SCALE;
-        savedPivotX = RobotSettings.TurretAiming.PIVOT_OFFSET_X_IN;
-        savedPivotY = RobotSettings.TurretAiming.PIVOT_OFFSET_Y_IN;
-        savedElev = RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG;
-        savedMin = RobotSettings.TurretLimits.MIN_ANGLE_DEG;
-        savedMax = RobotSettings.TurretLimits.MAX_ANGLE_DEG;
+        savedSource = ShooterTunables.SHOT_SOURCE;
+        savedLatency = ShooterTunables.USE_LATENCY_COMPENSATION;
+        savedMove = ShooterTunables.USE_SHOOT_ON_THE_MOVE;
+        savedVision = ShooterTunables.USE_VISION_TRIM;
+        savedRising = ShooterTunables.ALLOW_RISING_ARRIVAL;
+        savedMaxRpm = ShooterTunables.MAX_RPM;
+        savedScale = ShooterTunables.RPM_SCALE;
+        savedPivotX = ShooterTunables.PIVOT_OFFSET_X_IN;
+        savedPivotY = ShooterTunables.PIVOT_OFFSET_Y_IN;
+        savedElev = ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG;
+        savedMin = TurretTunables.MIN_ANGLE_DEG;
+        savedMax = TurretTunables.MAX_ANGLE_DEG;
 
-        RobotSettings.TurretAiming.SHOT_SOURCE = TurretAiming.ShotSource.PHYSICS;
-        RobotSettings.TurretAiming.USE_LATENCY_COMPENSATION = false;
-        RobotSettings.TurretAiming.USE_SHOOT_ON_THE_MOVE = true;
-        RobotSettings.TurretAiming.USE_VISION_TRIM = false;
-        RobotSettings.TurretAiming.ALLOW_RISING_ARRIVAL = false;
-        RobotSettings.TurretAiming.MAX_RPM = 6000;
-        RobotSettings.TurretAiming.RPM_SCALE = 1.0;
-        RobotSettings.TurretAiming.PIVOT_OFFSET_X_IN = 0;
-        RobotSettings.TurretAiming.PIVOT_OFFSET_Y_IN = 0;
-        RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG = 45;
-        RobotSettings.TurretLimits.MIN_ANGLE_DEG = -125;
-        RobotSettings.TurretLimits.MAX_ANGLE_DEG = 125;
+        ShooterTunables.SHOT_SOURCE = TurretAiming.ShotSource.PHYSICS;
+        ShooterTunables.USE_LATENCY_COMPENSATION = false;
+        ShooterTunables.USE_SHOOT_ON_THE_MOVE = true;
+        ShooterTunables.USE_VISION_TRIM = false;
+        ShooterTunables.ALLOW_RISING_ARRIVAL = false;
+        ShooterTunables.MAX_RPM = 6000;
+        ShooterTunables.RPM_SCALE = 1.0;
+        ShooterTunables.PIVOT_OFFSET_X_IN = 0;
+        ShooterTunables.PIVOT_OFFSET_Y_IN = 0;
+        ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG = 45;
+        TurretTunables.MIN_ANGLE_DEG = -125;
+        TurretTunables.MAX_ANGLE_DEG = 125;
     }
 
     @After
     public void tearDown() {
-        RobotSettings.TurretAiming.SHOT_SOURCE = savedSource;
-        RobotSettings.TurretAiming.USE_LATENCY_COMPENSATION = savedLatency;
-        RobotSettings.TurretAiming.USE_SHOOT_ON_THE_MOVE = savedMove;
-        RobotSettings.TurretAiming.USE_VISION_TRIM = savedVision;
-        RobotSettings.TurretAiming.ALLOW_RISING_ARRIVAL = savedRising;
-        RobotSettings.TurretAiming.MAX_RPM = savedMaxRpm;
-        RobotSettings.TurretAiming.RPM_SCALE = savedScale;
-        RobotSettings.TurretAiming.PIVOT_OFFSET_X_IN = savedPivotX;
-        RobotSettings.TurretAiming.PIVOT_OFFSET_Y_IN = savedPivotY;
-        RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG = savedElev;
-        RobotSettings.TurretLimits.MIN_ANGLE_DEG = savedMin;
-        RobotSettings.TurretLimits.MAX_ANGLE_DEG = savedMax;
+        ShooterTunables.SHOT_SOURCE = savedSource;
+        ShooterTunables.USE_LATENCY_COMPENSATION = savedLatency;
+        ShooterTunables.USE_SHOOT_ON_THE_MOVE = savedMove;
+        ShooterTunables.USE_VISION_TRIM = savedVision;
+        ShooterTunables.ALLOW_RISING_ARRIVAL = savedRising;
+        ShooterTunables.MAX_RPM = savedMaxRpm;
+        ShooterTunables.RPM_SCALE = savedScale;
+        ShooterTunables.PIVOT_OFFSET_X_IN = savedPivotX;
+        ShooterTunables.PIVOT_OFFSET_Y_IN = savedPivotY;
+        ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG = savedElev;
+        TurretTunables.MIN_ANGLE_DEG = savedMin;
+        TurretTunables.MAX_ANGLE_DEG = savedMax;
     }
 
     private static TurretAiming.Solution solve(double x, double y, double heading, boolean far, double current,
@@ -99,8 +100,8 @@ public class TurretAimingTest {
         assertFalse(s.fromBehind);
         assertFalse(s.compensating);
         assertTrue(s.flightTimeS > 0);
-        assertTrue(s.rpm > 0 && s.rpm <= RobotSettings.TurretAiming.MAX_RPM);
-        assertEquals(RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG, s.launchElevDeg, 1e-9);
+        assertTrue(s.rpm > 0 && s.rpm <= ShooterTunables.MAX_RPM);
+        assertEquals(ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG, s.launchElevDeg, 1e-9);
         assertEquals(TurretAiming.speedToRpm(s.launchSpeedInS), s.rpm, 1e-9);
         assertEquals(Math.hypot(AIM_X - X, AIM_Y - Y), s.distanceIn, 1e-9);
         assertTrue(s.turretAngleDeg >= TurretLimits.min() && s.turretAngleDeg <= TurretLimits.max());
@@ -111,8 +112,8 @@ public class TurretAimingTest {
 
     @Test
     public void limitsAreTheServoWindow() {
-        assertEquals(RobotSettings.TurretLimits.MIN_ANGLE_DEG, TurretLimits.min(), 0);
-        assertEquals(RobotSettings.TurretLimits.MAX_ANGLE_DEG, TurretLimits.max(), 0);
+        assertEquals(TurretTunables.MIN_ANGLE_DEG, TurretLimits.min(), 0);
+        assertEquals(TurretTunables.MAX_ANGLE_DEG, TurretLimits.max(), 0);
         assertEquals(-125, TurretLimits.min(), 0);
         assertEquals(125, TurretLimits.max(), 0);
     }
@@ -137,10 +138,10 @@ public class TurretAimingTest {
 
     @Test
     public void rpmAboveMaxIsUnreachable() {
-        RobotSettings.TurretAiming.MAX_RPM = 1000;                     // far below the ~3000 RPM this shot needs
+        ShooterTunables.MAX_RPM = 1000;                     // far below the ~3000 RPM this shot needs
         TurretAiming.Solution s = solve(X, Y, headingForTurret(0), true, 0, true);
         assertTrue(s.ok);
-        assertTrue(s.rpm > RobotSettings.TurretAiming.MAX_RPM);
+        assertTrue(s.rpm > ShooterTunables.MAX_RPM);
         assertFalse(s.reachable);
     }
 
@@ -195,8 +196,8 @@ public class TurretAimingTest {
     public void rpmAboveHardCapIsUnreachableEvenIfMaxRpmIsRaised() {
         double heading = headingForTurret(0);
         double base = solve(X, Y, heading, true, 0, true).rpm;
-        RobotSettings.TurretAiming.MAX_RPM = 9000;
-        RobotSettings.TurretAiming.RPM_SCALE = 5500.0 / base;               // same shot, now needing 5500 RPM
+        ShooterTunables.MAX_RPM = 9000;
+        ShooterTunables.RPM_SCALE = 5500.0 / base;               // same shot, now needing 5500 RPM
         TurretAiming.Solution s = solve(X, Y, heading, true, 0, true);
         assertEquals(5500, s.rpm, 1e-6);
         assertFalse(s.reachable);
@@ -206,7 +207,7 @@ public class TurretAimingTest {
     /** A NaN RPM (e.g. a bad tunable) must never be reported as reachable. */
     @Test
     public void nanRpmIsUnreachable() {
-        RobotSettings.TurretAiming.RPM_SCALE = Double.NaN;
+        ShooterTunables.RPM_SCALE = Double.NaN;
         TurretAiming.Solution s = solve(X, Y, headingForTurret(0), true, 0, true);
         assertTrue(Double.isNaN(s.rpm));
         assertFalse(s.reachable);
@@ -214,14 +215,14 @@ public class TurretAimingTest {
 
     @Test
     public void rpmBelowFlywheelMinIsUnreachable() {
-        double saved = RobotSettings.Flywheel.MIN_RPM;
+        double saved = FlywheelTunables.MIN_RPM;
         try {
-            RobotSettings.Flywheel.MIN_RPM = 100000;
+            FlywheelTunables.MIN_RPM = 100000;
             TurretAiming.Solution s = solve(X, Y, headingForTurret(0), true, 0, true);
             assertTrue(s.ok);
             assertFalse(s.reachable);
         } finally {
-            RobotSettings.Flywheel.MIN_RPM = saved;
+            FlywheelTunables.MIN_RPM = saved;
         }
     }
 
@@ -260,11 +261,11 @@ public class TurretAimingTest {
         assertTrue(limit.statusText(), limit.statusText().contains("UNREACHABLE"));
         assertTrue(limit.statusText(), limit.statusText().contains("aim outside turret limits"));
 
-        RobotSettings.TurretAiming.MAX_RPM = 1000;
+        ShooterTunables.MAX_RPM = 1000;
         TurretAiming.Solution rpm = solve(X, Y, headingForTurret(0), true, 0, true);
         assertFalse(rpm.reachable);
         assertTrue(rpm.reason, rpm.reason.contains("MAX_RPM"));
-        RobotSettings.TurretAiming.MAX_RPM = 6000;
+        ShooterTunables.MAX_RPM = 6000;
 
         TurretAiming.Solution none = TurretAiming.solve(AIM_X, AIM_Y, 0, 0, 0, 0, Alliance.RED, true, 0, true, false, 0);
         assertFalse(none.ok);
@@ -285,7 +286,7 @@ public class TurretAimingTest {
                             continue;
                         }
                         String where = "far=" + far + " (" + x + "," + y + ") h=" + heading;
-                        assertEquals(where, RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG, s.launchElevDeg, 1e-6);
+                        assertEquals(where, ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG, s.launchElevDeg, 1e-6);
                         assertTrue(where + " turret=" + s.turretAngleDeg,
                                 s.turretAngleDeg >= TurretLimits.min() - 1e-9 && s.turretAngleDeg <= TurretLimits.max() + 1e-9);
                         assertTrue(where, Double.isFinite(s.rpm));
@@ -308,10 +309,10 @@ public class TurretAimingTest {
 
     @Test
     public void speedToRpmFormula() {
-        RobotSettings.TurretAiming.RPM_SCALE = 1.0;
-        double expect = 60.0 * 100 / (2 * Math.PI * RobotSettings.TurretAiming.WHEEL_RADIUS_IN * RobotSettings.TurretAiming.TRANSFER_EFFICIENCY);
+        ShooterTunables.RPM_SCALE = 1.0;
+        double expect = 60.0 * 100 / (2 * Math.PI * ShooterTunables.WHEEL_RADIUS_IN * ShooterTunables.TRANSFER_EFFICIENCY);
         assertEquals(expect, TurretAiming.speedToRpm(100), 1e-9);
-        RobotSettings.TurretAiming.RPM_SCALE = 1.1;
+        ShooterTunables.RPM_SCALE = 1.1;
         assertEquals(1.1 * expect, TurretAiming.speedToRpm(100), 1e-9);
         assertEquals(0.0, TurretAiming.speedToRpm(0), 0);
     }
@@ -354,14 +355,14 @@ public class TurretAimingTest {
 
     @Test
     public void tableSourceUsesDistanceTableAndFixedLaunchAngle() {
-        RobotSettings.TurretAiming.SHOT_SOURCE = TurretAiming.ShotSource.TABLE;
+        ShooterTunables.SHOT_SOURCE = TurretAiming.ShotSource.TABLE;
         TurretAiming.Solution s = solve(24, 24, 0, true, 0, true);
         assertTrue(s.ok);
         double dist = Math.hypot(AIM_X - 24, AIM_Y - 24);
         assertEquals(dist, s.distanceIn, 1e-9);
         assertEquals(ShotTable.rpm(dist), s.rpm, 1e-9);
         assertTrue(s.rpm > 0);
-        assertEquals(RobotSettings.TurretAiming.FIXED_LAUNCH_ELEVATION_DEG, s.launchElevDeg, 0);
+        assertEquals(ShooterTunables.FIXED_LAUNCH_ELEVATION_DEG, s.launchElevDeg, 0);
         // The table path uses the same servo-window turret limits.
         TurretAiming.Solution behind = solve(24, 24, s.aimHeadingRad - Math.PI, true, 0, true);
         assertFalse(behind.reachable);

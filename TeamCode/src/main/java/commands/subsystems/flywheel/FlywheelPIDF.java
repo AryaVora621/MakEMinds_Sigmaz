@@ -1,10 +1,9 @@
 package commands.subsystems.flywheel;
 
-import robot.RobotSettings;
 
 /**
  * PIDF: V = kS*sgn(r) + kV*r + kA*r' + kP*e + kI*integral(e) + kD*de/dt, then power = V / battery voltage.
- * Characterize kS, kV, kA first, then tune kP. Gains and NOMINAL_VOLTAGE live in RobotSettings.FlywheelPIDF.
+ * Characterize kS, kV, kA first, then tune kP. Gains and NOMINAL_VOLTAGE live in FlywheelTunables.
  */
 public class FlywheelPIDF implements FlywheelController {
 
@@ -24,20 +23,20 @@ public class FlywheelPIDF implements FlywheelController {
         double errorRate = first ? 0 : (error - lastError) / dt;
 
         integral += error * dt;
-        if (RobotSettings.FlywheelPIDF.kI != 0) {
+        if (FlywheelTunables.kI != 0) {
             // fix: negative kI inverted the clamp bounds and pinned the integral; use |kI| (java-pedro deferred #13)
-            double lim = RobotSettings.FlywheelPIDF.I_MAX_VOLTS / Math.abs(RobotSettings.FlywheelPIDF.kI);
+            double lim = FlywheelTunables.I_MAX_VOLTS / Math.abs(FlywheelTunables.kI);
             integral = Math.max(-lim, Math.min(lim, integral));
         }
 
-        double volts = RobotSettings.FlywheelPIDF.kS * Math.signum(target) + RobotSettings.FlywheelPIDF.kV * target + RobotSettings.FlywheelPIDF.kA * targetRate
-                + RobotSettings.FlywheelPIDF.kP * error + RobotSettings.FlywheelPIDF.kI * integral + RobotSettings.FlywheelPIDF.kD * errorRate;
+        double volts = FlywheelTunables.kS * Math.signum(target) + FlywheelTunables.kV * target + FlywheelTunables.kA * targetRate
+                + FlywheelTunables.kP * error + FlywheelTunables.kI * integral + FlywheelTunables.kD * errorRate;
 
         lastError = error;
         lastTarget = target;
         first = false;
         // A 0 / NaN voltage read would give Infinity or NaN power; fall back to nominal 12 V.
-        double v = batteryVoltage > 1 ? batteryVoltage : RobotSettings.FlywheelPIDF.NOMINAL_VOLTAGE;
+        double v = batteryVoltage > 1 ? batteryVoltage : FlywheelTunables.NOMINAL_VOLTAGE;
         double power = volts / v;
         if (Double.isNaN(power)) return 0;
         return Math.max(-1, Math.min(1, power));

@@ -46,12 +46,12 @@ test('linear heading with end omitted falls back to start', () => {
 });
 
 test('alliance statement: blue -> BLUE; mirrored red auto emits BLUE without crashing', () => {
-  assert.match(exportAutoJava(auto('blue')), /Robot\.ALLIANCE = Alliance\.BLUE;/);
-  assert.match(exportAutoJava(auto('red')), /Robot\.ALLIANCE = Alliance\.RED;/);
+  assert.match(exportAutoJava(auto('blue')), /RobotTunables.ALLIANCE = Alliance\.BLUE;/);
+  assert.match(exportAutoJava(auto('red')), /RobotTunables.ALLIANCE = Alliance\.RED;/);
   const m = mirrorAuto(auto('red'));
   assert.equal(m.alliance, 'blue');
   assert.equal(m.start.x, 144 - 9);
   const java = exportAutoJava(m);
-  assert.match(java, /Robot\.ALLIANCE = Alliance\.BLUE;/);
+  assert.match(java, /RobotTunables.ALLIANCE = Alliance\.BLUE;/);
   assert.match(java, /new Pose\(135\.0, 84\.0, /);
 });

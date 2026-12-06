@@ -1,0 +1,14 @@
+/** ::: The rules of autoAim, written out in this comment. No hardware.
+/** Result of one update ::: Four outputs: run transfer, done, timed out, aimed.
+/** ::: Constructor of the result.
+private final double timeoutS ::: Settings and memory.
+/** ::: Configure.
+/** ::: One tick.
+if (!started) { ::: Record the start time and whether aim was ever seen.
+if (done) { ::: Already finished: keep reporting; turn transfer off one tick later unless shooting.
+if (!shooterAvailable) { ::: No shooter: finish at once.
+if (aimReady) { ::: Aimed: success.
+double effectiveTimeoutS ::: Timeout check, written so a broken clock also times out.
+transferOn = transferOnStart ::: Still aligning.
+/** ::: Reset for reuse.
+private Output snapshot ::: Package the current state.

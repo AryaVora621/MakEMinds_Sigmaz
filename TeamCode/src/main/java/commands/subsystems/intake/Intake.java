@@ -5,27 +5,26 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import robot.RobotSettings;
 
 /** Single-motor intake that runs forward or backward. */
 public class Intake {
     private final DcMotorEx motor;
 
     public Intake(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, RobotSettings.Intake.MOTOR_NAME);
-        motor.setDirection(RobotSettings.Intake.MOTOR_REVERSED
+        motor = hardwareMap.get(DcMotorEx.class, IntakeTunables.MOTOR_NAME);
+        motor.setDirection(IntakeTunables.MOTOR_REVERSED
                 ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        motor.setZeroPowerBehavior(RobotSettings.Intake.ZERO_POWER_BRAKE
+        motor.setZeroPowerBehavior(IntakeTunables.ZERO_POWER_BRAKE
                 ? DcMotor.ZeroPowerBehavior.BRAKE : DcMotor.ZeroPowerBehavior.FLOAT);
     }
 
     public void forward() {
-        motor.setPower(RobotSettings.Intake.POWER);
+        motor.setPower(IntakeTunables.POWER);
     }
 
     public void backward() {
-        motor.setPower(-RobotSettings.Intake.POWER);
+        motor.setPower(-IntakeTunables.POWER);
     }
 
     public void stop() {

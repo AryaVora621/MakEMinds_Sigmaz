@@ -1,0 +1,10 @@
+/** ::: The formula. Output is computed in VOLTS and then divided by battery voltage to get power.
+public class FlywheelPIDF ::: Memory needed between loops: integral, previous error, previous target.
+public double calculate ::: Target 0: forget everything, output 0.
+double error = target ::: Error = how far below target. Rates of change of target and error are 0 on the first call.
+integral += error ::: Accumulate error over time.
+if (FlywheelTunables.kI != 0) { ::: Anti-windup: limit the integral so kI * integral never exceeds I_MAX_VOLTS.
+double volts = ::: Feedforward (kS to overcome friction, kV per unit speed, kA per unit target change) plus feedback (kP, kI, kD).
+lastError = error ::: Remember for next loop.
+double v = batteryVoltage ::: Convert volts to power; ignore a nonsense voltage reading; clamp to -1..1.
+public void reset ::: Clears the memory.

@@ -1,0 +1,15 @@
+/** ::: Reports every missing device at once, instead of crashing on the first one.
+private HardwareCheck ::: Utility class: never instantiated.
+/** One required device ::: A small record: what it is for, its config name, its type.
+/** Every device the currently ::: Builds the list of required devices from the Lineup.
+if (on.drivetrain) { ::: Four drive motors.
+if (on.odometry) { ::: The Pinpoint.
+if (on.intake) { ::: Intake and transfer motors, each only if on.
+if (on.flywheel) { ::: Both flywheel motors are required.
+if (on.turret) { ::: Both turret servos.
+if (on.limelight) { ::: Camera and gate servo.
+if (on.flower) { ::: Flower servo A, and B only when SERVO_COUNT is 2 or more.
+/** One line per required ::: Check each against the robot configuration.
+try { ::: `tryGet` returns null instead of throwing when a name does not exist.
+if (found == null) { ::: Describe the missing device with purpose, name and type, so you can fix the config.
+/** Every required config ::: Same list as a printable checklist.

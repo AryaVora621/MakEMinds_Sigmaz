@@ -1,7 +1,5 @@
 package commands.subsystems.limelight;
 
-import robot.RobotSettings;
-
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -16,14 +14,14 @@ public class Limelight {
     private double tx;
 
     public Limelight(HardwareMap hardwareMap) {
-        camera = hardwareMap.get(Limelight3A.class, RobotSettings.Limelight.HARDWARE_NAME);
-        camera.pipelineSwitch(RobotSettings.Limelight.PIPELINE);
+        camera = hardwareMap.get(Limelight3A.class, LimelightTunables.HARDWARE_NAME);
+        camera.pipelineSwitch(LimelightTunables.PIPELINE);
         camera.start();
     }
 
     public void update() {
         LLResult r = camera.getLatestResult();
-        valid = r != null && r.isValid() && r.getStaleness() <= RobotSettings.Limelight.MAX_STALENESS_MS;
+        valid = r != null && r.isValid() && r.getStaleness() <= LimelightTunables.MAX_STALENESS_MS;
         tx = valid ? r.getTx() : 0;
     }
 

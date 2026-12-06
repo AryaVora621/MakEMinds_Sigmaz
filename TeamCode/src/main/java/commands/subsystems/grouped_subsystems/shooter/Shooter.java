@@ -8,20 +8,19 @@ import commands.field.Alliance;
 import commands.subsystems.flywheel.Flywheel;
 import commands.subsystems.turret.Turret;
 import commands.subsystems.turret.TurretAiming;
-import robot.RobotSettings;
 
 /**
- * Shared logic for every shooter configuration. A configuration is just whether a turret exists (the launch
- * angle is fixed: there is no hood); the public class FlywheelTurret (the only one kept) chooses that. Each
- * loop: solve the shot with {@link TurretAiming} (ballistic physics, or {@link ShotTable} when
- * RobotSettings.TurretAiming.SHOT_SOURCE = TABLE), command the turret / flywheel, report readiness.
+ * Flywheel and turret together; either one can be switched off. The launch angle is fixed (there is no hood).
+ * Each loop: solve the shot with {@link TurretAiming} (ballistic physics, or {@link ShotTable} when
+ * ShooterTunables.SHOT_SOURCE = TABLE), command the turret / flywheel, report readiness.
  *
- * Robots without a turret must point the chassis at the target: use {@link #getAimHeadingRad()}.
+ * Without a turret, point the chassis at the target: use {@link #getAimHeadingRad()}.
+ * Without a flywheel, the turret still aims but {@link #ready()} is never true.
  */
-public abstract class ShooterBase {
+public class Shooter {
 
-    private final Flywheel flywheel;
-    private final Turret turret;       // null if the configuration has no turret
+    private final Flywheel flywheel;   // null if switched off
+    private final Turret turret;       // null if switched off
 
     private TurretAiming.Solution solution = new TurretAiming.Solution();
     private boolean spinning;
@@ -29,13 +28,19 @@ public abstract class ShooterBase {
     /** RPM of the last reachable solution (0 if none yet); held while the current solution is unreachable. */
     private double lastReachableRpm;
 
-    protected ShooterBase(HardwareMap hardwareMap, boolean hasTurret) {
-        flywheel = new Flywheel(hardwareMap);
+    /** A part passed as false is never built. */
+    public Shooter(HardwareMap hardwareMap, boolean hasFlywheel, boolean hasTurret) {
+        flywheel = hasFlywheel ? new Flywheel(hardwareMap) : null;
         turret = hasTurret ? new Turret(hardwareMap) : null;
     }
 
     /** Human-readable configuration name. */
-    public abstract String configurationName();
+    public String configurationName() {
+        if (flywheel == null) return "Turret only";
+        return turret == null ? "Flywheel only" : "Flywheel + turret";
+    }
+
+    public boolean hasFlywheel() { return flywheel != null; }
 
     public boolean hasTurret() { return turret != null; }
 
@@ -69,23 +74,27 @@ public abstract class ShooterBase {
         if (solution.ok && solution.reachable && !Double.isNaN(solution.rpm) && !Double.isInfinite(solution.rpm)) {
             lastReachableRpm = Math.max(0, Math.min(solution.rpm, Flywheel.maxRpm()));
         }
-        flywheel.setTargetRpm(spinning ? lastReachableRpm : 0);
+        if (flywheel != null) {
+            flywheel.setTargetRpm(spinning ? lastReachableRpm : 0);
+        }
         if (turret != null) {
             turret.update(Math.toDegrees(omega));
         }
-        flywheel.update();
+        if (flywheel != null) {
+            flywheel.update();
+        }
     }
 
     /** True when it is safe to feed a ball: flywheel at speed, aim within the turret limits, and aimed. */
     public boolean ready() {
-        if (!spinning || !solution.ok || !solution.reachable || !flywheel.atTarget()) {
+        if (!spinning || !solution.ok || !solution.reachable || flywheel == null || !flywheel.atTarget()) {
             return false;
         }
         if (turret != null) {
             return turret.atTarget();
         }
         double err = Math.toDegrees(TurretAiming.wrapRadians(solution.aimHeadingRad - heading));
-        return Math.abs(err) <= RobotSettings.Shooter.HEADING_TOLERANCE_DEG;
+        return Math.abs(err) <= ShooterTunables.HEADING_TOLERANCE_DEG;
     }
 
     /** Field direction the shot must go (rad). A robot without a turret must face this. */
@@ -114,6 +123,7 @@ public abstract class ShooterBase {
         return solution;
     }
 
+    /** Null when the flywheel is switched off. */
     public Flywheel getFlywheel() {
         return flywheel;
     }
@@ -121,7 +131,9 @@ public abstract class ShooterBase {
     public void stop() {
         spinning = false;
         lastReachableRpm = 0;
-        flywheel.stop();
+        if (flywheel != null) {
+            flywheel.stop();
+        }
         if (turret != null) {
             turret.stop();
         }

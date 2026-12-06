@@ -19,16 +19,16 @@ test('command-shape autoAim with shootAfter emits AutoAimLogic state, import and
   const j = gen(seq([follow, aaShoot]));
   assert.ok(checkJavaStructure(j).ok, checkJavaStructure(j).problems.join('; '));
   assert.match(j, /import commands\.autonomous\.AutoAimLogic;/);
-  assert.match(j, /import robot.RobotSettings;/);
-  assert.match(j, /new AutoAimLogic\(RobotSettings.AutoAim.TIMEOUT_S, true, RobotSettings.AutoAim.TRANSFER_ON_START\)/);
+  assert.match(j, /import commands.autonomous.AutoAimTunables;/);
+  assert.match(j, /new AutoAimLogic\(AutoAimTunables.TIMEOUT_S, true, AutoAimTunables.TRANSFER_ON_START\)/);
   assert.match(j, /feedIfReady\(true\)/);
-  assert.match(j, /RobotSettings.AutoAim.SHOOT_AFTER_MAX_S/);
+  assert.match(j, /AutoAimTunables.SHOOT_AFTER_MAX_S/);
 });
 
 test('planner-shape autoAim (node.type) without shootAfter never feeds and uses node.seconds', () => {
   const j = gen(seq([follow, aaPlain]));
   assert.ok(checkJavaStructure(j).ok, checkJavaStructure(j).problems.join('; '));
-  assert.match(j, /new AutoAimLogic\(2\.5, false, RobotSettings.AutoAim.TRANSFER_ON_START\)/);
+  assert.match(j, /new AutoAimLogic\(2\.5, false, AutoAimTunables.TRANSFER_ON_START\)/);
   assert.doesNotMatch(j, /feedIfReady/);
   assert.doesNotMatch(j, /SHOOT_AFTER_MAX_S/);
 });
@@ -63,7 +63,7 @@ const markerAuto = (markerCmd) => ({
 test('command autoAim without shootAfter: AutoAimLogic state, no feedIfReady', () => {
   const j = gen(seq([follow, { type: 'command', name: 'autoAim', args: { shootAfter: false } }]));
   assert.ok(checkJavaStructure(j).ok, checkJavaStructure(j).problems.join('; '));
-  assert.match(j, /new AutoAimLogic\(RobotSettings.AutoAim.TIMEOUT_S, false, RobotSettings.AutoAim.TRANSFER_ON_START\)/);
+  assert.match(j, /new AutoAimLogic\(AutoAimTunables.TIMEOUT_S, false, AutoAimTunables.TRANSFER_ON_START\)/);
   assert.doesNotMatch(j, /feedIfReady/);
 });
 

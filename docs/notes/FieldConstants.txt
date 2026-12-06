@@ -1,0 +1,15 @@
+/** ::: Field geometry. Pay attention to the tags: OFFICIAL, DERIVED, UNVERIFIED.
+public static final double FIELD_SIZE_IN ::: Field and tile size.
+// There are TWO ::: Both hives sit at the field centre, 25.5 in apart in x. Red is low x, blue is high x.
+/** [OFFICIAL 9.6.1] ::: Hive dimensions: pivot height, cell gap and depth, arm length, tilt.
+/** [OFFICIAL Fig 9-10] z of ::: Height of the raised opening.
+/** ::: The point actually aimed at: offset along y and height of the opening's centre.
+/** [OFFICIAL Fig 9-10] lowest ::: Lowest point of the hive.
+/** [OFFICIAL 9.9] ::: AprilTag size, positions and IDs per cell. Note the code only uses the camera's tx, not these.
+/** [OFFICIAL 9.7] top opening diameter ::: Flower geometry and positions.
+/** [OFFICIAL 9.3] loading zone ::: Loading zones and garden strips as rectangles.
+/** [OFFICIAL 9.8] ::: Game piece sizes.
+/** [OFFICIAL R102] ::: Robot size and preload rules.
+/** ::: Which way the opening faces: 30 degrees above horizontal, toward the far wall if the far cell is up.
+/** Aim x ::: Your own alliance's hive.
+/** ::: Raised cell's y. It moves about 33 in when the hive tips, hence the D-pad toggle.

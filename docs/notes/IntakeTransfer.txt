@@ -1,0 +1,9 @@
+/** ::: Runs both motors together. No sensors, so it does not know where balls are.
+enum Mode ::: What was last commanded.
+/** A part passed ::: Build only the enabled motors.
+public void forward ::: Every command is null-safe.
+public void backward ::: Outtake.
+public void stop ::: Stop both.
+/** ::: Feeding is mechanically the same as forward, but recorded as FEED. The gate must be open for balls to reach the shooter.
+public void feed() ::: Run both forward until told otherwise.
+/** True while ::: Status queries.

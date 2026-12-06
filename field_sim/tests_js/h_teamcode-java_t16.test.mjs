@@ -1,4 +1,4 @@
-// FAILING BY DESIGN (real mismatch, kept on purpose): Java RobotSettings.AutoAim.TIMEOUT_S (was 3.0) but
+// FAILING BY DESIGN (real mismatch, kept on purpose): Java AutoAimTunables.TIMEOUT_S (was 3.0) but
 // web/js/autoaim_cmd.js AUTOAIM_DEFAULTS.timeoutSec = 4. The "timeout parity" test below keeps its
 // assertion and fails until the owner of one side changes its value. Do not weaken it.
 import { test } from 'node:test';
@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const javaPath = fileURLToPath(new URL('../../TeamCode/src/main/java/robot/RobotSettings.java', import.meta.url));
+const javaPath = fileURLToPath(new URL('../../TeamCode/src/main/java/commands/autonomous/AutoAimTunables.java', import.meta.url));
 const java = readFileSync(javaPath, 'utf8');
 const num = name => {
   const m = java.match(new RegExp(`public static double ${name} = ([\\d.]+);`));
@@ -44,7 +44,7 @@ test('transfer parity: JS autoAim default for transfer-on-start equals Java TRAN
   const calls = [];
   const cmd = makeAutoAim({ host: { transfer: on => calls.push(on), current: () => null, target: () => null, apply() {} } });
   cmd.start();
-  assert.equal(AUTOAIM_DEFAULTS.transferOnStart, TRANSFER_ON_START, 'sim default must match Java RobotSettings.AutoAim.TRANSFER_ON_START');
+  assert.equal(AUTOAIM_DEFAULTS.transferOnStart, TRANSFER_ON_START, 'sim default must match Java AutoAimTunables.TRANSFER_ON_START');
   assert.deepEqual(calls, TRANSFER_ON_START ? [true] : []);
 });
 

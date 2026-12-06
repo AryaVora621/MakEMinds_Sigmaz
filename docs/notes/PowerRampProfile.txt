@@ -1,0 +1,5 @@
+/** ::: Simplest profile: a power ceiling that rises with time.
+public static double START_POWER ::: The two settings live here, not in a Tunables file.
+public String name ::: Reset the clock at each move.
+public double apply ::: Advance the clock (ignoring bad time steps), leave braking alone, return min(stock, cap).
+public void stop ::: Reset.

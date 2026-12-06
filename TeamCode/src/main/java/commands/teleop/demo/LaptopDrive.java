@@ -1,5 +1,6 @@
 package commands.teleop.demo;
 
+import commands.subsystems.drivebase.DrivetrainTunables;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -30,6 +31,13 @@ public class LaptopDrive extends LinearOpMode {
     @Override
     public void runOpMode() {
         telemetry.setMsTransmissionInterval(100);
+        if (!DrivetrainTunables.ENABLED) {
+            telemetry.addLine("Drivetrain is switched off (DrivetrainTunables.ENABLED = false).");
+            telemetry.update();
+            waitForStart();
+            while (opModeIsActive()) idle();
+            return;
+        }
         DIR.mkdirs();
         GoBildaPinpointDriver pin = DemoPinpoint.open(hardwareMap);
         Drivebase drive = new Drivebase(hardwareMap);

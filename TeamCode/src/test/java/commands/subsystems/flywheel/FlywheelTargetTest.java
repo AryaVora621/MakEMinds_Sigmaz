@@ -1,6 +1,6 @@
 package commands.subsystems.flywheel;
 
-import robot.RobotSettings;
+import commands.subsystems.grouped_subsystems.shooter.ShooterTunables;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -15,12 +15,12 @@ public class FlywheelTargetTest {
 
     @Before
     public void save() {
-        savedMax = RobotSettings.TurretAiming.MAX_RPM;
+        savedMax = ShooterTunables.MAX_RPM;
     }
 
     @After
     public void restore() {
-        RobotSettings.TurretAiming.MAX_RPM = savedMax;
+        ShooterTunables.MAX_RPM = savedMax;
     }
 
     private static double rpm(double ticks) {
@@ -33,20 +33,20 @@ public class FlywheelTargetTest {
 
     @Test
     public void defaultCapIsAtMost5000() {
-        assertTrue(RobotSettings.TurretAiming.MAX_RPM <= 5000);
+        assertTrue(ShooterTunables.MAX_RPM <= 5000);
         assertTrue(Flywheel.maxRpm() <= 5000);
         assertEquals(5000, Flywheel.HARD_MAX_RPM, 0);
     }
 
     @Test
     public void maxRpmCannotExceedHardCap() {
-        RobotSettings.TurretAiming.MAX_RPM = 6000;
+        ShooterTunables.MAX_RPM = 6000;
         assertEquals(5000, Flywheel.maxRpm(), 0);
-        RobotSettings.TurretAiming.MAX_RPM = Double.NaN;
+        ShooterTunables.MAX_RPM = Double.NaN;
         assertEquals(5000, Flywheel.maxRpm(), 0);
-        RobotSettings.TurretAiming.MAX_RPM = -1;
+        ShooterTunables.MAX_RPM = -1;
         assertEquals(5000, Flywheel.maxRpm(), 0);
-        RobotSettings.TurretAiming.MAX_RPM = 4000;
+        ShooterTunables.MAX_RPM = 4000;
         assertEquals(4000, Flywheel.maxRpm(), 0);
     }
 

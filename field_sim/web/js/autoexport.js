@@ -95,8 +95,8 @@ function instantStatements(cmd, args, ctx) {
   args = args && typeof args === 'object' ? args : {};
   const name = String(cmd == null ? '' : cmd);
   switch (name) {
-    case 'intakeOn': return ['robot.intake.forward();'];
-    case 'intakeOff': return ['robot.intake.stop();'];
+    case 'intakeOn': return ['if (robot.intake != null) robot.intake.forward();'];
+    case 'intakeOff': return ['if (robot.intake != null) robot.intake.stop();'];
     case 'aimOn': return ['if (robot.shooter != null) robot.shooter.setSpinning(true);   // shooter aims itself every robot.update()'];
     case 'aimOff': return ['if (robot.shooter != null) robot.shooter.setSpinning(false);'];
     case 'flowerDeploy': return ['if (robot.flower != null) robot.flower.deploy();'];
@@ -126,8 +126,8 @@ const TIMED = new Set(['shoot', 'shootAll']);
 // TODO re-check against TeamCode AutoAimCommand once it lands (no AutoAimCommand class exists yet; AutoAimLogic/AutoAimTunables were verified present).
 export const AUTOAIM_PACKAGE = 'commands.autonomous';
 export const AUTOAIM_LOGIC_CLASS = 'AutoAimLogic';
-export const AUTOAIM_TUNABLES_CLASS = 'RobotSettings.AutoAim';   // moved: all values live in robot/RobotSettings.java
-const AUTOAIM_IMPORTS = [`${AUTOAIM_PACKAGE}.${AUTOAIM_LOGIC_CLASS}`];
+export const AUTOAIM_TUNABLES_CLASS = 'AutoAimTunables';
+const AUTOAIM_IMPORTS = [`${AUTOAIM_PACKAGE}.${AUTOAIM_LOGIC_CLASS}`, `${AUTOAIM_PACKAGE}.${AUTOAIM_TUNABLES_CLASS}`];
 // planner shape node.type==='autoAim' (+ node.shootAfter / node.seconds) is the same as
 // {type:'command', name:'autoAim', args:{shootAfter, seconds}}
 function normAutoAim(node) {
@@ -209,42 +209,42 @@ const AUTOAIM_MARKER_STUB = `private AutoAimCommand autoAimCmd;
 
         AutoAimCommand(boolean shootAfter) {
             this.shootAfter = shootAfter;
-            this.logic = new AutoAimLogic(RobotSettings.AutoAim.TIMEOUT_S, shootAfter, RobotSettings.AutoAim.TRANSFER_ON_START);
+            this.logic = new AutoAimLogic(AutoAimTunables.TIMEOUT_S, shootAfter, AutoAimTunables.TRANSFER_ON_START);
         }
 
         void update() {
             if (done) {
                 return;
             }
-            if (robot.shooter == null) {
+            if (robot.shooter == null || !robot.shooter.hasFlywheel()) {
                 done = true;   // no shooter: nothing to aim (same as AutoAim.run)
                 return;
             }
             if (!feeding) {
                 AutoAimLogic.Output out = logic.update(clock.seconds(), true, robot.shooter.ready());
                 if (out.transferOn) {
-                    robot.intake.feed();
+                    if (robot.intake != null) robot.intake.feed();
                 } else {
-                    robot.intake.stop();
+                    if (robot.intake != null) robot.intake.stop();
                 }
                 if (!out.done) {
                     return;
                 }
                 if (!shootAfter) {
-                    robot.intake.stop();
+                    if (robot.intake != null) robot.intake.stop();
                     done = true;
                     return;
                 }
                 feeding = true;
                 feedT0 = clock.seconds();
             }
-            if (clock.seconds() - feedT0 >= RobotSettings.AutoAim.SHOOT_AFTER_MAX_S) {
-                robot.intake.stop();
+            if (clock.seconds() - feedT0 >= AutoAimTunables.SHOOT_AFTER_MAX_S) {
+                if (robot.intake != null) robot.intake.stop();
                 done = true;
                 return;
             }
             if (!robot.feedIfReady(true)) {
-                robot.intake.stop();
+                if (robot.intake != null) robot.intake.stop();
             }
         }
     }`;
@@ -330,18 +330,18 @@ function emitStateMachine(auto, ctx) {
         decl.push(`private boolean ${p}_started, ${p}_done, ${p}_feeding;`, `private ${AUTOAIM_LOGIC_CLASS} ${p}_logic;`);
         if (shootAfterOn) decl.push(`private double ${p}_feedT0;`);
         const feedTail = shootAfterOn
-          ? `        if (clock.seconds() - ${p}_feedT0 >= ${AUTOAIM_TUNABLES_CLASS}.SHOOT_AFTER_MAX_S) {\n            robot.intake.stop();\n            ${p}_done = true;\n            return true;\n        }\n        if (!robot.feedIfReady(true)) {\n            robot.intake.stop();\n        }\n        return false;\n`
-          : `        robot.intake.stop();\n        ${p}_done = true;\n        return true;\n`;
+          ? `        if (clock.seconds() - ${p}_feedT0 >= ${AUTOAIM_TUNABLES_CLASS}.SHOOT_AFTER_MAX_S) {\n            if (robot.intake != null) robot.intake.stop();\n            ${p}_done = true;\n            return true;\n        }\n        if (!robot.feedIfReady(true)) {\n            if (robot.intake != null) robot.intake.stop();\n        }\n        return false;\n`
+          : `        if (robot.intake != null) robot.intake.stop();\n        ${p}_done = true;\n        return true;\n`;
         const aimBlock = shootAfterOn
-          ? `        if (!${p}_feeding) {\n            ${AUTOAIM_LOGIC_CLASS}.Output out = ${p}_logic.update(clock.seconds(), true, robot.shooter.ready());\n            if (out.transferOn) {\n                robot.intake.feed();\n            } else {\n                robot.intake.stop();\n            }\n            if (!out.done) {\n                return false;\n            }\n            ${p}_feeding = true;\n            ${p}_feedT0 = clock.seconds();\n        }\n`
-          :`        ${AUTOAIM_LOGIC_CLASS}.Output out = ${p}_logic.update(clock.seconds(), true, robot.shooter.ready());\n        if (out.transferOn) {\n            robot.intake.feed();\n        } else {\n            robot.intake.stop();\n        }\n        if (!out.done) {\n            return false;\n        }\n`;
+          ? `        if (!${p}_feeding) {\n            ${AUTOAIM_LOGIC_CLASS}.Output out = ${p}_logic.update(clock.seconds(), true, robot.shooter.ready());\n            if (out.transferOn) {\n                if (robot.intake != null) robot.intake.feed();\n            } else {\n                if (robot.intake != null) robot.intake.stop();\n            }\n            if (!out.done) {\n                return false;\n            }\n            ${p}_feeding = true;\n            ${p}_feedT0 = clock.seconds();\n        }\n`
+          :`        ${AUTOAIM_LOGIC_CLASS}.Output out = ${p}_logic.update(clock.seconds(), true, robot.shooter.ready());\n        if (out.transferOn) {\n            if (robot.intake != null) robot.intake.feed();\n        } else {\n            if (robot.intake != null) robot.intake.stop();\n        }\n        if (!out.done) {\n            return false;\n        }\n`;
         // AutoAimLogic.update returns out.transferOn while aligning; when aim ends, shootAfter feeds, otherwise the state ends.
-        methods.push(`    // state ${n}: autoAim (timeout ${timeout} s; AutoAimLogic drives flywheel, turret and hood; transfer on while aligning per ${AUTOAIM_TUNABLES_CLASS}.TRANSFER_ON_START)${shootAfterOn ? ' then feeds while ready' : ''}\n    private boolean run${n}() {\n        if (!${p}_started) {\n            ${p}_started = true;\n            ${p}_logic = new ${AUTOAIM_LOGIC_CLASS}(${timeout}, ${shootAfterOn ? 'true' : 'false'}, ${AUTOAIM_TUNABLES_CLASS}.TRANSFER_ON_START);\n            if (robot.shooter != null) {\n                robot.shooter.setSpinning(true);\n            }\n        }\n        if (robot.shooter == null) {\n            ${p}_done = true;   // no shooter: nothing to aim (same as AutoAim.run)\n            return true;\n        }\n${aimBlock}${feedTail}    }\n\n    private void cancel${n}() {\n        if (${p}_started && !${p}_done) {\n            robot.intake.stop();   // stop the transfer that aiming turned on\n            ${p}_done = true;\n        }\n    }`);
+        methods.push(`    // state ${n}: autoAim (timeout ${timeout} s; AutoAimLogic drives flywheel, turret and hood; transfer on while aligning per ${AUTOAIM_TUNABLES_CLASS}.TRANSFER_ON_START)${shootAfterOn ? ' then feeds while ready' : ''}\n    private boolean run${n}() {\n        if (!${p}_started) {\n            ${p}_started = true;\n            ${p}_logic = new ${AUTOAIM_LOGIC_CLASS}(${timeout}, ${shootAfterOn ? 'true' : 'false'}, ${AUTOAIM_TUNABLES_CLASS}.TRANSFER_ON_START);\n            if (robot.shooter != null) {\n                robot.shooter.setSpinning(true);\n            }\n        }\n        if (robot.shooter == null || !robot.shooter.hasFlywheel()) {\n            ${p}_done = true;   // no shooter: nothing to aim (same as AutoAim.run)\n            return true;\n        }\n${aimBlock}${feedTail}    }\n\n    private void cancel${n}() {\n        if (${p}_started && !${p}_done) {\n            if (robot.intake != null) robot.intake.stop();   // stop the transfer that aiming turned on\n            ${p}_done = true;\n        }\n    }`);
       } else if (TIMED.has(name)) {
         const a = node.args && typeof node.args === 'object' ? node.args : {};
         const dur = secs(a.seconds) || (name === 'shoot' ? 1.0 : 3.0);   // ASSUMED default durations (not measured); set args.seconds
         decl.push(`private boolean ${p}_started, ${p}_done;`, `private double ${p}_t0;`);
-        methods.push(`    // state ${n}: ${name} (feeds while the shot is ready, for ${num(dur, 3)} s)\n    private boolean run${n}() {\n        if (!${p}_started) {\n            ${p}_started = true;\n            ${p}_t0 = clock.seconds();\n        }\n        if (clock.seconds() - ${p}_t0 >= ${num(dur, 3)}) {\n            robot.intake.stop();\n            ${p}_done = true;\n            return true;\n        }\n        robot.feedIfReady(true);\n        return false;\n    }\n\n    private void cancel${n}() {\n        if (${p}_started && !${p}_done) {\n            robot.intake.stop();\n            ${p}_done = true;\n        }\n    }`);
+        methods.push(`    // state ${n}: ${name} (feeds while the shot is ready, for ${num(dur, 3)} s)\n    private boolean run${n}() {\n        if (!${p}_started) {\n            ${p}_started = true;\n            ${p}_t0 = clock.seconds();\n        }\n        if (clock.seconds() - ${p}_t0 >= ${num(dur, 3)}) {\n            if (robot.intake != null) robot.intake.stop();\n            ${p}_done = true;\n            return true;\n        }\n        robot.feedIfReady(true);\n        return false;\n    }\n\n    private void cancel${n}() {\n        if (${p}_started && !${p}_done) {\n            if (robot.intake != null) robot.intake.stop();\n            ${p}_done = true;\n        }\n    }`);
       } else {
         const st = instantStatements(name, node.args, ctx);
         methods.push(`    // state ${n}: ${cmt(name)}\n    private boolean run${n}() {\n${st.map(s => '        ' + s).join('\n')}\n        return true;\n    }\n\n    private void cancel${n}() {\n    }`);
@@ -463,9 +463,9 @@ function header(auto, cls, style, opts) {
 }
 function allianceStmt(auto) {
   const a = String(auto.alliance || '').toLowerCase();
-  if (a === 'red') return '        RobotSettings.Robot.ALLIANCE = Alliance.RED;';
-  if (a === 'blue') return '        RobotSettings.Robot.ALLIANCE = Alliance.BLUE;';
-  return '        // alliance "' + cmt(auto.alliance) + '" not set here: RobotSettings.Robot.ALLIANCE is left as configured';
+  if (a === 'red') return '        RobotTunables.ALLIANCE = Alliance.RED;';
+  if (a === 'blue') return '        RobotTunables.ALLIANCE = Alliance.BLUE;';
+  return '        // alliance "' + cmt(auto.alliance) + '" not set here: RobotTunables.ALLIANCE is left as configured';
 }
 function stubTexts(ctx) {
   return [...ctx.stubs.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).filter(e => e[1]).map(e => '    ' + e[1]);
@@ -482,7 +482,7 @@ export function exportAutoJava(auto, opts = {}) {
   if (style === 'ivy') ctx.stubs.delete('autoAim');   // ivy never emits path markers, so the marker helper is not needed
   const L = [];
   if (pkg) L.push(`package ${pkg};`, '');
-  const imports = ['com.pedropathing.geometry.BezierCurve', 'com.pedropathing.geometry.BezierLine', 'com.pedropathing.geometry.Pose', 'com.pedropathing.paths.PathChain', 'com.qualcomm.robotcore.eventloop.opmode.Autonomous', 'com.qualcomm.robotcore.eventloop.opmode.LinearOpMode', 'com.qualcomm.robotcore.util.ElapsedTime', 'commands.field.Alliance', 'robot.Robot', 'robot.RobotSettings'];
+  const imports = ['com.pedropathing.geometry.BezierCurve', 'com.pedropathing.geometry.BezierLine', 'com.pedropathing.geometry.Pose', 'com.pedropathing.paths.PathChain', 'com.qualcomm.robotcore.eventloop.opmode.Autonomous', 'com.qualcomm.robotcore.eventloop.opmode.LinearOpMode', 'com.qualcomm.robotcore.util.ElapsedTime', 'commands.field.Alliance', 'robot.Robot', 'robot.RobotTunables'];
   // autoAim: the state machine uses AutoAimLogic/AutoAimTunables; import them only when such a node exists (not for ivy)
   if (style !== 'ivy' && (treeHasAutoAim(auto.root) || ctx.usesAutoAim)) imports.push(...AUTOAIM_IMPORTS);
   if (style === 'ivy') imports.push('static com.pedropathing.ivy.pedro.PedroCommands.*');

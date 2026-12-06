@@ -4,7 +4,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import robot.RobotSettings;
 
 /** Four-motor mecanum drivebase. */
 public class Drivebase {
@@ -13,21 +12,21 @@ public class Drivebase {
     private final double[] lastCommand = new double[3];
 
     public Drivebase(HardwareMap hardwareMap) {
-        // Names and directions come from RobotSettings.Drivetrain (single source of truth; pedroPathing.Constants
+        // Names and directions come from DrivetrainTunables (single source of truth; pedroPathing.Constants
         // builds Pedro driveConstants from the same values, and Pedro re-applies them on every update()).
-        frontLeft = hardwareMap.get(DcMotorEx.class, RobotSettings.Drivetrain.FRONT_LEFT_NAME);
-        frontRight = hardwareMap.get(DcMotorEx.class, RobotSettings.Drivetrain.FRONT_RIGHT_NAME);
-        backLeft = hardwareMap.get(DcMotorEx.class, RobotSettings.Drivetrain.BACK_LEFT_NAME);
-        backRight = hardwareMap.get(DcMotorEx.class, RobotSettings.Drivetrain.BACK_RIGHT_NAME);
+        frontLeft = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.FRONT_LEFT_NAME);
+        frontRight = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.FRONT_RIGHT_NAME);
+        backLeft = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.BACK_LEFT_NAME);
+        backRight = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.BACK_RIGHT_NAME);
 
-        frontLeft.setDirection(RobotSettings.Drivetrain.FRONT_LEFT_DIRECTION);
-        backLeft.setDirection(RobotSettings.Drivetrain.BACK_LEFT_DIRECTION);
-        frontRight.setDirection(RobotSettings.Drivetrain.FRONT_RIGHT_DIRECTION);
-        backRight.setDirection(RobotSettings.Drivetrain.BACK_RIGHT_DIRECTION);
+        frontLeft.setDirection(DrivetrainTunables.FRONT_LEFT_DIRECTION);
+        backLeft.setDirection(DrivetrainTunables.BACK_LEFT_DIRECTION);
+        frontRight.setDirection(DrivetrainTunables.FRONT_RIGHT_DIRECTION);
+        backRight.setDirection(DrivetrainTunables.BACK_RIGHT_DIRECTION);
 
         for (DcMotorEx m : new DcMotorEx[]{frontLeft, frontRight, backLeft, backRight}) {
             m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            m.setZeroPowerBehavior(RobotSettings.Drivetrain.ZERO_POWER_BEHAVIOR);
+            m.setZeroPowerBehavior(DrivetrainTunables.ZERO_POWER_BEHAVIOR);
         }
     }
 
@@ -96,9 +95,9 @@ public class Drivebase {
 
     /** Logarithmic stick curve: sign(x) * ln(1 + k|x|) / ln(1 + k). Maps [-1, 1] to [-1, 1]. */
     public static double logScale(double x) {
-        if (!(RobotSettings.Drivetrain.LOG_STRENGTH > 0)) {
+        if (!(DrivetrainTunables.LOG_STRENGTH > 0)) {
             return x;   // invalid strength (0 would divide 0 by 0): linear
         }
-        return Math.signum(x) * Math.log(1 + RobotSettings.Drivetrain.LOG_STRENGTH * Math.abs(x)) / Math.log(1 + RobotSettings.Drivetrain.LOG_STRENGTH);
+        return Math.signum(x) * Math.log(1 + DrivetrainTunables.LOG_STRENGTH * Math.abs(x)) / Math.log(1 + DrivetrainTunables.LOG_STRENGTH);
     }
 }

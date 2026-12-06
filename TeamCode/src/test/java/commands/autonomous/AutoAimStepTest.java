@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import robot.RobotSettings;
 
 public class AutoAimStepTest {
 
@@ -79,8 +78,8 @@ public class AutoAimStepTest {
 
     @Test
     public void cancelStopsIntakeButKeepsFlywheelSpinning() {
-        boolean saved = RobotSettings.AutoAim.TRANSFER_ON_START;
-        RobotSettings.AutoAim.TRANSFER_ON_START = true;
+        boolean saved = AutoAimTunables.TRANSFER_ON_START;
+        AutoAimTunables.TRANSFER_ON_START = true;
         try {
             FakePort p = new FakePort();
             AutoAimStep s = step(p, 2.0, true);
@@ -92,7 +91,7 @@ public class AutoAimStepTest {
             assertTrue(p.spinning);
             assertTrue(s.isFinished());
         } finally {
-            RobotSettings.AutoAim.TRANSFER_ON_START = saved;
+            AutoAimTunables.TRANSFER_ON_START = saved;
         }
     }
 
@@ -106,11 +105,11 @@ public class AutoAimStepTest {
         s.execute();
         assertFalse(s.isFinished()); // now in shoot phase
         assertTrue(s.aimed());
-        now = RobotSettings.AutoAim.SHOOT_AFTER_MAX_S - 0.1;
+        now = AutoAimTunables.SHOOT_AFTER_MAX_S - 0.1;
         s.execute();
         assertFalse(s.isFinished());
         assertTrue(p.intakeOn);
-        now = RobotSettings.AutoAim.SHOOT_AFTER_MAX_S + 0.1;
+        now = AutoAimTunables.SHOOT_AFTER_MAX_S + 0.1;
         s.execute();
         assertTrue(s.isFinished());
         assertFalse(p.intakeOn);

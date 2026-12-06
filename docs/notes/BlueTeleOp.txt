@@ -1,0 +1,4 @@
+/** Match ::: A tiny file: everything except the alliance is inherited from TwoPlayerTeleOp.
+@TeleOp(name ::: Puts it on the Driver Station under TeleOp.
+public class ::: `extends` means it gets all the driving code from TwoPlayerTeleOp.
+protected Alliance ::: The only difference: this one returns BLUE.

@@ -1,0 +1,12 @@
+/** ::: Shared base of trapezoid and S-curve: plan a speed curve, then follow it with feedforward plus position correction. Note the tune order.
+public static double FREE_SPEED_IN_S ::: The gains.
+private ProfilePlanner.Plan plan; ::: The plan, elapsed time and sample buffer.
+/** Builds the plan ::: Subclasses choose the curve.
+private static double freeSpeed ::: Free speed: the setting, else Pedro's measured forward velocity.
+public void start ::: Plan the whole move when it begins.
+public double apply ::: Bypass when there is no plan, Pedro is braking, or dt is bad.
+elapsed += dt ::: Sample the plan at this time; once finished, hand over to Pedro.
+double kv ::: Velocity gain: set value, else 1 / free speed.
+double command = ::: The control law: kS + kV*v + kA*a + kP*(planned position - actual).
+return Math.min ::: Never more than Pedro asked for.
+public void stop ::: Reset, and logging getters.

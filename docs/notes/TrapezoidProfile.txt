@@ -1,0 +1,3 @@
+/** ::: Speed up, cruise, slow down.
+public static double V_MAX ::: Cruise speed and acceleration limit.
+public String name ::: Ask the planner for a trapezoid.

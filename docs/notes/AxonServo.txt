@@ -1,0 +1,27 @@
+/** ::: Servo wrapper working in "degrees of travel". Note the stated UNVERIFIED assumption about the feedback wire direction.
+private final Servo servo ::: The servo and its optional analog feedback input.
+private double targetDeg ::: Where we want to be, where we are currently commanding, and timestamps.
+private double offsetDeg ::: Feedback calibration and stall-detection state.
+public AxonServo(HardwareMap ::: Set the PWM pulse range so position 0..1 covers the intended travel.
+AnalogInput a = null ::: Look for the feedback input; missing is fine.
+public void setReversed ::: Flip direction.
+/** Sets the target ::: Clamp into travel; remember when the target changed (used by stall detection).
+public double getTargetDeg ::: Getter.
+/** Measured angle ::: Position = measured if trusted, else commanded.
+/** True only if feedback ::: Trust needs both a feedback wire and FEEDBACK_CALIBRATED = true.
+public boolean atTarget ::: Within tolerance. Without trusted feedback this only means "the command has arrived".
+public boolean hasFeedback ::: Diagnostics getters.
+/** Forgets the recorded ::: Re-run calibration at the next settle.
+public boolean isStalled ::: Stall flag.
+/** Call every loop ::: THE SERVO LOOP.
+long now = System.nanoTime ::: Capped time step.
+double framed = Double.NaN ::: Feedback: volts to degrees, mirror if reversed, remove offset.
+if (!started) { ::: First update: if slewing with trusted feedback start from the real position, else jump to target.
+double prevCommand ::: Slew: move the command toward the target at most SLEW_DEG_PER_S. 0 means jump.
+double pos = AxonServoMath ::: Convert to 0..1 and write only when it changes (saves bus traffic).
+if (!hasFeedback()) return ::: Everything below needs feedback.
+// Calibration ::: A timer that restarts whenever the feedback or command is moving.
+lastFramed = framed ::: When enabled and still long enough: offset = reading minus command. This offset is kept only while this object exists.
+boolean outOfTol ::: Stall check: command arrived but measured angle is far from target.
+if (!outOfTol) { ::: Within tolerance clears the stall.
+} else { ::: Out of tolerance AND nothing changing for the whole timeout = stalled.

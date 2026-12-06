@@ -1,0 +1,6 @@
+/** ::: Important: follower, braking and PIDF values are still library defaults. Path following is untuned.
+public static FollowerConstants ::: EMPTY DEFAULTS. Pedro tuner results (mass, PIDFs, zero-power accelerations) get added here.
+public static MecanumConstants ::: Motor names and directions from DrivetrainTunables. Measured x and y velocities get added to this chain.
+public static PinpointConstants ::: Pinpoint settings from OdometryTunables.
+public static PathConstraints ::: When a path counts as finished, and braking multipliers.
+public static Follower createFollower ::: Assemble the follower.

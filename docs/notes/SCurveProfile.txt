@@ -1,0 +1,3 @@
+/** ::: Trapezoid with rounded corners: acceleration itself ramps.
+public static double V_MAX ::: Speed, acceleration and jerk limits.
+public String name ::: Ask the planner for an S-curve.

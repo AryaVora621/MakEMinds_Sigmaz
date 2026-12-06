@@ -128,7 +128,7 @@ export const PRESETS = deepFreeze({
     slip: { enabled: false },
   },
   nominal: {},
-  // RobotSettings PARALLEL/PERPENDICULAR_POD_OFFSET_IN are 0 PLACEHOLDERs, so configured offsets are zero. [SRC repo RobotSettings.java]
+  // OdometryTunables PARALLEL/PERPENDICULAR_POD_OFFSET_IN are 0 PLACEHOLDERs, so configured offsets are zero. [SRC repo OdometryTunables.java]
   asConfigured: {
     config: { forwardPodYIn: 0, strafePodXIn: 0 },
   },

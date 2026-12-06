@@ -1,0 +1,17 @@
+/** ::: Everything the match programs share. The two-driver and solo programs build on this.
+public abstract class ::: `abstract` means it is never run by itself.
+protected abstract Alliance ::: Each Red/Blue file fills this in.
+protected abstract void controls ::: Each driving style fills this in with its buttons.
+public void runOpMode ::: The SDK calls this when the OpMode is selected and INIT is pressed.
+List<String> missing ::: Before building anything, check every required device exists.
+if (!missing.isEmpty()) { ::: If not, show all missing names on screen until you press stop. Nothing moves.
+Robot robot = Robot.continuingFromAuto ::: Build the robot at the pose autonomous ended on, or the fallback pose from TeleOpTunables.
+robot.setAlliance ::: Set the alliance every start, so it cannot carry over from the last program.
+try { ::: `try ... finally` guarantees the robot is stopped even if something throws.
+boolean backWasDown ::: Memory of last loop's BACK button, so a held button acts only once.
+while (opModeInInit()) { ::: INIT loop: runs until you press PLAY.
+if (gamepad1.back && !backWasDown) { ::: BACK sends the turret to centre, once per press.
+telemetry.addData("alliance ::: Show this program's alliance and the turret zero source.
+if (isStopRequested()) { ::: Stopped during INIT: leave.
+while (opModeIsActive()) { ::: THE RUN LOOP: update the robot, read the buttons, send telemetry.
+} finally { ::: Stop everything; `false` keeps the autonomous pose untouched.

@@ -1,0 +1,10 @@
+/** ::: Decides which subsystems get built. Robot and HardwareCheck both use it so they cannot disagree.
+public final class Lineup ::: One boolean per subsystem.
+/** One line per subsystem ::: Messages for subsystems that are switched on but cannot run.
+private Lineup() ::: Drivetrain depends on nothing.
+odometry = needs ::: Dependencies: odometry needs drivetrain; flywheel and turret need odometry.
+intake = IntakeTunables ::: The rest are independent: just copy their switch.
+private boolean needs ::: Helper: wanted but dependency missing means record a "blocked" message and return false.
+/** The lineup for ::: Fresh reading of the switches.
+/** Names of the subsystems ::: Builds the "subsystems on" telemetry text.
+for (int i = 0 ::: Append each enabled name, comma separated.

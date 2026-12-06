@@ -3,7 +3,6 @@ package commands.autonomous;
 import java.util.function.DoubleSupplier;
 
 import robot.Robot;
-import robot.RobotSettings;
 
 /**
  * Non-blocking, framework-neutral command form of {@link AutoAim}. The codebase has no command framework
@@ -54,23 +53,23 @@ public final class AutoAimStep {
 
     public AutoAimStep(Port port, double timeoutS, boolean shootAfter, DoubleSupplier clockS) {
         this.port = port;
-        this.timeoutS = !(timeoutS > 0) ? RobotSettings.AutoAim.TIMEOUT_S : timeoutS;
+        this.timeoutS = !(timeoutS > 0) ? AutoAimTunables.TIMEOUT_S : timeoutS;
         this.shootAfter = shootAfter;
         this.clockS = clockS;
     }
 
-    /** Builds a step bound to a real robot, using {@link RobotSettings.AutoAim} and the system clock. */
+    /** Builds a step bound to a real robot, using {@link AutoAimTunables} and the system clock. */
     public static AutoAimStep forRobot(Robot robot, boolean shootAfter) {
-        return forRobot(robot, RobotSettings.AutoAim.TIMEOUT_S, shootAfter);
+        return forRobot(robot, AutoAimTunables.TIMEOUT_S, shootAfter);
     }
 
     public static AutoAimStep forRobot(final Robot robot, double timeoutS, boolean shootAfter) {
         Port p = new Port() {
-            @Override public boolean shooterPresent() { return robot != null && robot.shooter != null; }
+            @Override public boolean shooterPresent() { return robot != null && robot.shooter != null && robot.shooter.hasFlywheel(); }
             @Override public void setSpinning(boolean on) { robot.shooter.setSpinning(on); }
             @Override public boolean aimReady() { return robot.shooter.ready(); }
-            @Override public void feed() { robot.intake.feed(); }
-            @Override public void stopIntake() { robot.intake.stop(); }
+            @Override public void feed() { if (robot.intake != null) robot.intake.feed(); }
+            @Override public void stopIntake() { if (robot.intake != null) robot.intake.stop(); }
             @Override public boolean feedIfReady() { return robot.feedIfReady(true); }
         };
         return new AutoAimStep(p, timeoutS, shootAfter, () -> System.nanoTime() / 1e9);
@@ -78,7 +77,7 @@ public final class AutoAimStep {
 
     /** Starts (or restarts) the command. Safe to call again to re-run. */
     public void initialize() {
-        logic = new AutoAimLogic(timeoutS, shootAfter, RobotSettings.AutoAim.TRANSFER_ON_START);
+        logic = new AutoAimLogic(timeoutS, shootAfter, AutoAimTunables.TRANSFER_ON_START);
         finished = false;
         aimed = false;
         timedOut = false;
@@ -120,7 +119,7 @@ public final class AutoAimStep {
             timedOut = out.timedOut;
             if (shootAfter && present) {
                 inShootPhase = true;
-                shootEndS = now + RobotSettings.AutoAim.SHOOT_AFTER_MAX_S;
+                shootEndS = now + AutoAimTunables.SHOOT_AFTER_MAX_S;
             } else {
                 end(false);
             }

@@ -1,0 +1,7 @@
+/** ::: Your first tuning program: spins one wheel at a time. Robot on blocks.
+@TeleOp(name ::: Listed as "Drivetrain Test".
+if (!DrivetrainTunables.ENABLED) { ::: Does nothing if the drivetrain is switched off.
+Drivebase drive = ::: Build just the drive motors.
+while (opModeIsActive()) { ::: While A/B/X/Y is held, power only that wheel; otherwise normal stick driving.
+double[] p = drive ::: Show powers and encoder counts.
+} finally { ::: Stop on exit.

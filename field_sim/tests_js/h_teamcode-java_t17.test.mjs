@@ -13,7 +13,7 @@ import { RULES } from '../web/js/matchrules.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const JAVA_ROOT = join(ROOT, '..', 'TeamCode', 'src', 'main', 'java');
 const WEB_JS = join(ROOT, 'web', 'js');
-const BALL_TRACKER = join(JAVA_ROOT, 'robot', 'RobotSettings.java');   // MAX_BALLS lives in RobotSettings.BallTracker
+const BALL_TRACKER = join(JAVA_ROOT, 'robot', 'RobotTunables.java');   // MAX_BALLS is not declared anywhere
 const ASSIGN = /(MAX_BALLS|MAX_HELD|holdLimit)\s*[=:]\s*(\d+)/g;
 
 function walk(dir, ext, out = []) {
@@ -25,7 +25,7 @@ function walk(dir, ext, out = []) {
   return out;
 }
 
-test('RobotSettings.java declares MAX_BALLS = 4', () => {
+test('RobotTunables.java declares MAX_BALLS = 4', () => {
   const src = readFileSync(BALL_TRACKER, 'utf8');
   assert.match(src, /MAX_BALLS\s*=\s*4\b/, 'RobotSettings.BallTracker must declare MAX_BALLS = 4');
 });

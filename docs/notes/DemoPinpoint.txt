@@ -1,0 +1,6 @@
+/** ::: Talks to the Pinpoint directly, without Pedro.
+/** The configured ::: Return null if switched off or missing.
+// Same call order ::: Apply offsets, pod type and directions, then reset (hold still).
+/** Sets the pose ::: Zero without recalibrating.
+static double x( ::: Read x, y and heading.
+static boolean finite ::: Check for invalid numbers.
