@@ -9,7 +9,7 @@ public final class GateTunables {
     private GateTunables() {}
 
     /** ON/OFF SWITCH. false = never initialized: no hardware is looked up and nothing runs. */
-    public static boolean ENABLED = true;
+    public static boolean ENABLED = false;
 
     // ---- hardware ----
     /** Config name of the gate servo. */

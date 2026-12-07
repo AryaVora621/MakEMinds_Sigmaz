@@ -9,7 +9,7 @@ public final class FlowerMechTunables {
     private FlowerMechTunables() {}
 
     /** ON/OFF SWITCH. false = never initialized: no hardware is looked up and nothing runs. */
-    public static boolean ENABLED = true;
+    public static boolean ENABLED = false;
 
     /** 2 = both servos, 1 = only A. */
     public static int SERVO_COUNT = 1;
