@@ -48,6 +48,10 @@ field constants, turret aiming math, ball sensing, intake/transfer logic and the
 |---|---|---|
 | Two Player TeleOp | TeleOp | `commands.teleop.TwoPlayerTeleOp` |
 | Drivetrain Test | Test | `commands.teleop.DrivetrainTest` (spin one wheel at a time to check motor directions) |
+| Shooter Direction Test | Test | `commands.teleop.ShooterDirectionTest` (one shooter motor at a time, direction and encoder) |
+| Gate Range Finder | Test | `commands.teleop.GateRangeFinder` (gate to 0 on INIT, 5 degree steps, save MIN/MAX; not yet tested) |
+| Intake Shooter Tester | Test | `commands.teleop.IntakeShooterTester` (bumpers: intake + transfer, triggers: both shooter motors; not yet tested) |
+| Device Test | Test | `commands.teleop.DeviceTest` (colorSensor, limitSwitch, pinPoint readings; turret servos move only while dpad is held; not yet tested) |
 | Tuning | Pedro Pathing | `pedroPathing.Tuning` (Pedro tuning menu) |
 | Demo: Pinpoint Dashboard | Demo | `commands.teleop.demo.PinpointDashboard` (live pose, velocity, status; moves nothing) |
 | Demo: Drive Square | Demo | `commands.teleop.demo.DriveSquareDemo` (24 in square on Pinpoint feedback, low power, aborts if the pose does not change) |

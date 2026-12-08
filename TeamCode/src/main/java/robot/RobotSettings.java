@@ -584,9 +584,9 @@ public final class RobotSettings {
 
         // ---- positions ----
         /** Servo angle when open, degrees. */
-        public static double OPEN_DEG = 90;                     // PLACEHOLDER
+        public static double OPEN_DEG = 0;                      // measured with Gate Range Finder 12/07
         /** Servo angle when closed, degrees. */
-        public static double CLOSED_DEG = 0;                    // PLACEHOLDER
+        public static double CLOSED_DEG = 80;                   // measured with Gate Range Finder 12/07
 
         // ---- tolerances / timing ----
         /** Servo counts as at target within this many degrees. */

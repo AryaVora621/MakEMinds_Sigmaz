@@ -63,7 +63,7 @@ public class TransferTester extends LinearOpMode {
                 }
 
                 telemetry.addData("power", "%.2f (set %.1f)", transfer.getPower(), set);
-                telemetry.addData("encoder ticks/s", "%.0f", motor.getVelocity());
+                telemetry.addData("turret encoder (on transfer port) ticks/s", "%.0f", motor.getVelocity());
                 telemetry.update();
             }
         } finally {

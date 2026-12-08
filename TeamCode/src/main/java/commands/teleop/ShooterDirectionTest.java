@@ -12,7 +12,9 @@ import robot.RobotSettings;
 /**
  * Finds which way each shooter motor spins, and whether its encoder is plugged in. Only one motor is ever powered
  * (the other floats), because the two may share a wheel and opposite directions would stall both.
- * Both motors are left at FORWARD on purpose: the result then maps straight onto the MOTOR_REVERSED flags.
+ * The motors are mounted to spin opposite to each other, so the configured MOTOR_REVERSED flags are applied here:
+ * "forward" on shooterA (A) and on shooterB (X) must turn the wheel the SAME way, the shooting way.
+ * If they turn it opposite ways, one flag is wrong. If both turn it backwards, flip both flags.
  *
  * gamepad 1 (all hold to run):
  *   A / B                shooterA  forward / reverse
@@ -39,8 +41,9 @@ public class ShooterDirectionTest extends LinearOpMode {
             }
             return;
         }
+        a.setDirection(direction(RobotSettings.Flywheel.MOTOR_REVERSED));
+        b.setDirection(direction(RobotSettings.Flywheel.MOTOR_B_REVERSED));
         for (DcMotorEx m : new DcMotorEx[] {a, b}) {
-            m.setDirection(DcMotorSimple.Direction.FORWARD);
             m.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
             m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -64,6 +67,9 @@ public class ShooterDirectionTest extends LinearOpMode {
                 a.setPower(conflict ? 0 : pa * power);
                 b.setPower(conflict ? 0 : pb * power);
 
+                telemetry.addLine("A and X must turn the wheel the SAME way (shooting way)");
+                telemetry.addData("reversed flags", "shooterA %b, shooterB %b",
+                        RobotSettings.Flywheel.MOTOR_REVERSED, RobotSettings.Flywheel.MOTOR_B_REVERSED);
                 if (conflict) telemetry.addLine("STOPPED: press only shooterA (A/B) OR shooterB (X/Y)");
                 telemetry.addData("power setting", "%.1f", power);
                 telemetry.addData("shooterA", "power %.2f, encoder %d, %.0f ticks/s",
@@ -76,5 +82,9 @@ public class ShooterDirectionTest extends LinearOpMode {
             a.setPower(0);
             b.setPower(0);
         }
+    }
+
+    private static DcMotorSimple.Direction direction(boolean reversed) {
+        return reversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD;
     }
 }

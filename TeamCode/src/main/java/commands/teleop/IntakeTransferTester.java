@@ -78,7 +78,7 @@ public class IntakeTransferTester extends LinearOpMode {
                 transfer.setPower(power);
 
                 telemetry.addData("power", "%.2f (set %.1f)", power, set);
-                telemetry.addData("ticks/s intake / transfer", "%.0f / %.0f",
+                telemetry.addData("ticks/s intake / turret encoder (transfer port)", "%.0f / %.0f",
                         intakeMotor.getVelocity(), transferMotor.getVelocity());
                 telemetry.update();
             }
