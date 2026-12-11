@@ -20,10 +20,10 @@ public final class OdometryTunables {
             GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD;
 
     // ---- pod offsets ----
-    /** Parallel pod's sideways offset from the tracking point, inches. Left of center = positive. PLACEHOLDER: unmeasured. */
-    public static double PARALLEL_POD_OFFSET_IN = 0;
-    /** Perpendicular pod's forward offset from the tracking point, inches. Ahead of center = positive. PLACEHOLDER: unmeasured. */
-    public static double PERPENDICULAR_POD_OFFSET_IN = 0;
+    /** Parallel pod's sideways offset from the tracking point, inches. Left of center = positive. From CAD, not measured. */
+    public static double PARALLEL_POD_OFFSET_IN = -2.23;      // CAD 12/10: 56.6 mm right
+    /** Perpendicular pod's forward offset from the tracking point, inches. Ahead of center = positive. From CAD, not measured. */
+    public static double PERPENDICULAR_POD_OFFSET_IN = -3.81; // CAD 12/10: 96.7 mm behind
 
     // ---- encoder directions ----
     /** Parallel pod encoder direction (must increase when the robot drives forward). */

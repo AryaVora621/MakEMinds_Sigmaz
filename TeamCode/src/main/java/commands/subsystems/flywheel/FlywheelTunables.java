@@ -29,7 +29,7 @@ public final class FlywheelTunables {
 
     // ---- limits / tolerance ----
     /** Any nonzero target is raised to at least this (RPM). */
-    public static double MIN_RPM = 2500;
+    public static double MIN_RPM = 1500;      // the 60 deg shot needs about 2200-2700
     /** Flywheel counts as at speed when within this of the target (ticks/s). */
     public static double AT_TARGET_TOLERANCE = 50;
 

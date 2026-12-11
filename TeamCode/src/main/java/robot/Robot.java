@@ -306,7 +306,6 @@ public class Robot {
         boolean aims = on.flywheel;
         List<String> w = new ArrayList<>();
         if (aims && ShooterTunables.EXIT_HEIGHT_IN == 12) w.add("ShooterTunables.EXIT_HEIGHT_IN (ball exit height)");
-        if (aims && ShooterTunables.WHEEL_RADIUS_IN == 1.89) w.add("ShooterTunables.WHEEL_RADIUS_IN");
         if (aims && ShooterTunables.TRANSFER_EFFICIENCY == 0.45) w.add("ShooterTunables.TRANSFER_EFFICIENCY (calibrate)");
         if (aims && ShooterTunables.LATENCY_S == 0.05) w.add("ShooterTunables.LATENCY_S");
         if (aims && ShooterTunables.AIM_KP == 0.02 && ShooterTunables.AIM_MIN_POWER == 0.08) w.add("ShooterTunables.AIM_KP / AIM_MIN_POWER (Tune 09: Aim Assist)");

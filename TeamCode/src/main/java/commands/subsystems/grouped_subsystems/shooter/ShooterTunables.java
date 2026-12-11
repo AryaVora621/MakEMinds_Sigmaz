@@ -45,20 +45,22 @@ public final class ShooterTunables {
     public static ShotSource SHOT_SOURCE = ShotSource.PHYSICS;
 
     // ---- geometry ----
-    /** Ball exit height above the tiles (inches). PLACEHOLDER: measure. */
-    public static double EXIT_HEIGHT_IN = 12;                 // PLACEHOLDER
+    /** Ball exit height above the tiles (inches). CAD 12/10 at riser 0; each riser step adds 2 mm. */
+    public static double EXIT_HEIGHT_IN = 11.6;
+    /** Ball exit point ahead of the robot centre (inches, negative = behind). CAD 12/10: 92 mm behind. */
+    public static double EXIT_FORWARD_IN = -3.62;
 
     // ---- launch elevation ----
     /** Fixed launch elevation of the shooter (degrees above horizontal); there is no hood. */
-    public static double FIXED_LAUNCH_ELEVATION_DEG = 45;
+    public static double FIXED_LAUNCH_ELEVATION_DEG = 60;     // CAD 12/10; the real angle is usually a few degrees lower
     /** Accept shots that reach the target height still rising. Normally false. */
     public static boolean ALLOW_RISING_ARRIVAL = false;
 
     // ---- speed -> RPM (drag-free model, calibrate RPM_SCALE on the robot) ----
-    /** Flywheel wheel radius (inches). PLACEHOLDER: measure. */
-    public static double WHEEL_RADIUS_IN = 1.89;              // PLACEHOLDER
+    /** Flywheel wheel radius (inches): 96 mm goBILDA Hogback. */
+    public static double WHEEL_RADIUS_IN = 1.89;
     /** Fraction of wheel surface speed that ends up as ball speed (0..1). PLACEHOLDER: calibrate. */
-    public static double TRANSFER_EFFICIENCY = 0.45;          // PLACEHOLDER
+    public static double TRANSFER_EFFICIENCY = 0.50;          // PLACEHOLDER
     /** Multiplier on the computed RPM; tune until shots land. */
     public static double RPM_SCALE = 1.0;
     /** Highest RPM the flywheel may run; a shot needing more is flagged unreachable. Values above Flywheel.HARD_MAX_RPM (5000, in the Flywheel class, not tunable) are ignored: see Flywheel.maxRpm(). */

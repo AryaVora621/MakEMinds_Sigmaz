@@ -111,11 +111,11 @@ public class ShotAiming {
             boolean moving = ShooterTunables.USE_SHOOT_ON_THE_MOVE && Math.hypot(vx, vy) >= ShooterTunables.MIN_MOVE_SPEED_IN_S;
             in.x = x;
             in.y = y;
-            in.heading = heading;
+            in.heading = s.aimHeadingRad;   // where the robot will face when it fires, so the exit offset lies on the shot line
             in.vx = moving ? vx : 0;
             in.vy = moving ? vy : 0;
             in.omega = moving ? omega : 0;
-            in.pivotOffsetX = 0;     // the shot is solved from the robot centre (the chassis itself is the aim)
+            in.pivotOffsetX = ShooterTunables.EXIT_FORWARD_IN;   // the ball leaves behind the robot centre
             in.pivotOffsetY = 0;
             in.exitHeight = ShooterTunables.EXIT_HEIGHT_IN;
             in.targetX = targetX;

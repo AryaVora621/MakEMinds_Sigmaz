@@ -130,18 +130,19 @@ public class ShotAimingTest {
     @Test
     public void withNoShotSolutionPhysicsStillShootsAtTheTableSpeed() {
         ShooterTunables.SHOT_SOURCE = ShotAiming.ShotSource.PHYSICS;
-        // About 50 in from the cell: at the fixed launch angle the ball would still be rising there, so no shot.
-        ShotAiming.Solution s = ShotAiming.solve(20, 20, 0, 0, 0, 0, Alliance.RED, false);
+        // 40 in from the cell: at the fixed launch angle the ball would still be rising there, so no shot.
+        double x = FieldConstants.aimX(Alliance.RED) - 24, y = FieldConstants.aimY(false) - 32;
+        ShotAiming.Solution s = ShotAiming.solve(x, y, 0, 0, 0, 0, Alliance.RED, false);
         assertFalse(s.statusText(), s.ok);
         assertFalse(s.reachable);
         assertTrue("there is still a direction to turn toward", s.hasAim);
-        double bearing = bearingDeg(20, 20, Alliance.RED, false);
+        double bearing = bearingDeg(x, y, Alliance.RED, false);
         assertEquals(bearing, Math.toDegrees(s.aimHeadingRad), 1e-9);
         assertEquals(bearing, s.aimErrorDeg, 1e-9);
         assertTrue(s.canFire());
         assertEquals(ShotTable.rpm(s.distanceIn), s.rpm, 1e-9);
         // the solver still reports that it has no answer
-        ShotAiming.Solution facing = ShotAiming.solve(20, 20, Math.toRadians(bearing), 0, 0, 0, Alliance.RED, false);
+        ShotAiming.Solution facing = ShotAiming.solve(x, y, Math.toRadians(bearing), 0, 0, 0, Alliance.RED, false);
         assertEquals(0, facing.aimErrorDeg, 1e-9);
         assertFalse(facing.ok);
     }
