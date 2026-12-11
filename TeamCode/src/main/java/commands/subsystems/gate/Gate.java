@@ -1,5 +1,6 @@
 package commands.subsystems.gate;
 
+import robot.HardwareNames;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -13,7 +14,7 @@ public class Gate {
     private boolean open;
 
     public Gate(HardwareMap hw) {
-        servo = new AxonServo(hw, GateTunables.SERVO_NAME, GateTunables.FEEDBACK_NAME);
+        servo = new AxonServo(hw, HardwareNames.GATE_SERVO, HardwareNames.GATE_FEEDBACK);
         servo.setReversed(GateTunables.SERVO_REVERSED);
         close();
     }

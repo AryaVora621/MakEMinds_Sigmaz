@@ -11,6 +11,14 @@ import org.junit.Test;
 
 /** Hardware-free helpers of {@link Robot}: acceleration filter and the auto -> teleop saved pose. */
 public class RobotHelpersTest {
+    @org.junit.Test
+    public void targetCellFollowsTheSideOfTheFieldWithABandInTheMiddle() {
+        org.junit.Assert.assertTrue(Robot.farSide(120, false, 2));
+        org.junit.Assert.assertFalse(Robot.farSide(20, true, 2));
+        org.junit.Assert.assertTrue(Robot.farSide(73, true, 2));
+        org.junit.Assert.assertFalse(Robot.farSide(73, false, 2));
+        org.junit.Assert.assertTrue(Robot.farSide(Double.NaN, true, 2));
+    }
     @After
     public void clear() {
         Robot.takeSavedPose();
@@ -44,6 +52,23 @@ public class RobotHelpersTest {
         Robot.setSavedPoseForTest(new Pose(10, 20, Double.POSITIVE_INFINITY));
         assertNull(Robot.takeSavedPose());
         Robot.setSavedPoseForTest(null);
+        assertNull(Robot.takeSavedPose());
+    }
+
+    @Test
+    public void returnedPoseIsAvailableOnceMore() {
+        // TeleOp stopped during INIT: the pose it took is put back for the next TeleOp.
+        Pose p = new Pose(10, 20, 1);
+        Robot.setSavedPoseForTest(p);
+        Pose carried = Robot.takeSavedPose();
+        Robot.restoreSavedPose(carried);
+        assertSame(p, Robot.takeSavedPose());
+        assertNull("restored pose must still be used only once", Robot.takeSavedPose());
+    }
+
+    @Test
+    public void restoringAFallbackStartSavesNothing() {
+        Robot.restoreSavedPose(null);   // started from the fallback pose: nothing to give back
         assertNull(Robot.takeSavedPose());
     }
 }

@@ -1,7 +1,7 @@
 package commands.teleop;
 
 /**
- * Two-player teleop settings.
+ * TeleOp settings.
  * Edit values here, then rebuild and redeploy. "PLACEHOLDER" = a guess still to be measured on the robot.
  * Fields are not final on purpose: some change while running and unit tests change some.
  */
@@ -18,6 +18,6 @@ public final class TeleOpTunables {
     public static double FALLBACK_HEADING_RAD = Math.PI / 2;   // PLACEHOLDER
 
     // ---- gamepad ----
-    /** Gamepad2 right trigger value (0..1) above which it counts as pressed (fire / feed). */
+    /** Trigger value (0..1) above which a trigger counts as pressed (fire / feed / aim). */
     public static double TRIGGER_PRESS_THRESHOLD = 0.5;
 }

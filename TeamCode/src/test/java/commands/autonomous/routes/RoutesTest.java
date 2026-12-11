@@ -10,7 +10,6 @@ import java.util.List;
 
 import commands.field.Alliance;
 import commands.field.FieldConstants;
-import commands.subsystems.turret.TurretTunables;
 
 public class RoutesTest {
 
@@ -44,6 +43,62 @@ public class RoutesTest {
                         assertTrue("crosses to the other side: " + where, a == Alliance.RED ? x < 72 : x > 72);
                     }
                 }
+            }
+        }
+    }
+
+    /** How far a square robot of this half-width reaches toward a wall when turned to this heading. */
+    private static double reach(double half, double headingRad) {
+        return half * (Math.abs(Math.cos(headingRad)) + Math.abs(Math.sin(headingRad)));
+    }
+
+    private static void assertCornersInside(String where, double x, double y, double headingRad) {
+        double r = reach(7.4, headingRad);
+        assertTrue("a corner is outside the field: " + where + " at " + x + ", " + y + " heading "
+                        + Math.toDegrees(headingRad) + " deg (reach " + r + ")",
+                x - r >= 0 && x + r <= 144 && y - r >= 0 && y + r <= 144);
+    }
+
+    /**
+     * The robot turns while it drives (linear heading, the short way round, as RouteAuto asks Pedro for), so a
+     * centre that is inside the field is not enough: the CORNERS must stay inside too, all the way along.
+     */
+    @Test
+    public void cornersStayInsideTheFieldWhileTheRobotTurns() {
+        for (Routes.Routine r : Routes.Routine.values()) {
+            for (Alliance a : Alliance.values()) {
+                double[] from = Routes.pose(a, RouteTunables.START);
+                List<Routes.Step> steps = Routes.build(r, a);
+                for (Routes.Step s : steps) {
+                    List<double[]> points = s.kind == Routes.Kind.PARK
+                            ? Routes.parkPoints(a, s, from[0], from[1], from[2]) : s.points;
+                    for (double[] to : points) {
+                        double turn = Math.atan2(Math.sin(to[2] - from[2]), Math.cos(to[2] - from[2]));
+                        for (int i = 0; i <= 100; i++) {
+                            double f = i / 100.0;
+                            assertCornersInside(r + " " + a + " " + s.kind, from[0] + f * (to[0] - from[0]),
+                                    from[1] + f * (to[1] - from[1]), from[2] + f * turn);
+                        }
+                        from = to;
+                    }
+                    if (s.kind == Routes.Kind.SHOOT) {
+                        // the chassis turns on the spot to the solved aim: any heading must fit here
+                        for (int deg = 0; deg < 360; deg += 5) {
+                            assertCornersInside(r + " " + a + " turning at a shoot stop", from[0], from[1], Math.toRadians(deg));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Cut off by the clock, the robot parks at whatever heading it has: the park spot must fit every heading. */
+    @Test
+    public void parkSpotFitsAnyHeading() {
+        for (Alliance a : Alliance.values()) {
+            double[] p = Routes.pose(a, RouteTunables.PARK);
+            for (int deg = 0; deg < 360; deg += 5) {
+                assertCornersInside(a + " park", p[0], p[1], Math.toRadians(deg));
             }
         }
     }
@@ -98,8 +153,9 @@ public class RoutesTest {
     }
 
     @Test
-    public void tipCountsMatchTheNamesAndShotsAreOnTheOpenSide() {
+    public void tipCountsMatchTheNamesAndEveryShotFacesTheOpenSideOfTheRaisedCell() {
         Routes.Routine[] routines = Routes.Routine.values();      // PARK, ONE, TWO, THREE: index = tips
+        double diagonalHalf = 7.4 * Math.sqrt(2);                 // a 15 in robot needs this much room to turn on the spot
         for (int tips = 0; tips < routines.length; tips++) {
             for (Alliance a : Alliance.values()) {
                 boolean farUp = Routes.farCellUpAtStart(a);
@@ -110,14 +166,19 @@ public class RoutesTest {
                         at = s.points.get(s.points.size() - 1);
                     }
                     if (s.kind == Routes.Kind.SHOOT) {
+                        String where = routines[tips] + " " + a + " at " + at[0] + ", " + at[1];
                         double aimX = FieldConstants.aimX(a), aimY = FieldConstants.aimY(farUp);
-                        // shoot from the open side of the raised cell, within turret and table range
-                        assertTrue(routines[tips] + " " + a, farUp ? at[1] > aimY : at[1] < aimY);
-                        double turn = Math.atan2(aimY - at[1], aimX - at[0]) - at[2];
-                        double deg = Math.toDegrees(Math.atan2(Math.sin(turn), Math.cos(turn)));
-                        assertTrue("turret " + deg, deg > TurretTunables.MIN_ANGLE_DEG && deg < TurretTunables.MAX_ANGLE_DEG);
+                        // shoot from the open side of the raised cell, within table range
+                        assertTrue(where, farUp ? at[1] > aimY : at[1] < aimY);
                         double distance = Math.hypot(aimX - at[0], aimY - at[1]);
                         assertTrue("distance " + distance, distance >= 36 && distance <= 108);
+                        // the shooter is fixed to the chassis: the stop must already face the target (a small final turn is fine)
+                        double turn = Math.atan2(aimY - at[1], aimX - at[0]) - at[2];
+                        double deg = Math.toDegrees(Math.atan2(Math.sin(turn), Math.cos(turn)));
+                        assertTrue("stop does not face the target (off by " + deg + " deg): " + where, Math.abs(deg) < 5);
+                        // and there must be room to turn on the spot without a corner hitting a wall
+                        assertTrue("no room to turn: " + where, at[0] > diagonalHalf && at[0] < 144 - diagonalHalf
+                                && at[1] > diagonalHalf && at[1] < 144 - diagonalHalf);
                     }
                     if (s.kind == Routes.Kind.TIPPED) {
                         farUp = !farUp;

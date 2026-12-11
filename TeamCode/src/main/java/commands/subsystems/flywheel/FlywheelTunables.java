@@ -8,18 +8,14 @@ package commands.subsystems.flywheel;
 public final class FlywheelTunables {
     private FlywheelTunables() {}
 
-    /** ON/OFF SWITCH. false = never initialized: no hardware is looked up and nothing runs. In TeleOp/auto it also needs drivetrain and odometry. */
+    /** ON/OFF SWITCH. false = never initialized: no hardware is looked up and nothing runs. In TeleOp/auto it also needs drivetrain and odometry (the shot is aimed from the robot pose). */
     public static boolean ENABLED = true;
 
     // ================= Flywheel =================
 
     // ---- hardware ----
-    /** Config name of flywheel motor A (its encoder is read). */
-    public static String MOTOR_NAME = "flywheel";
     /** Reverse motor A's direction. */
     public static boolean MOTOR_REVERSED = false;
-    /** Config name of the second flywheel motor. */
-    public static String MOTOR_B_NAME = "flywheel2";          // PLACEHOLDER
     /** Reverse motor B so both motors push the wheel the same way for the same power. Check on the robot. */
     public static boolean MOTOR_B_REVERSED = true;            // PLACEHOLDER
     /** true = motors FLOAT (coast) at zero power; false = BRAKE. */

@@ -1,7 +1,7 @@
 package commands.subsystems.servo;
 
 /**
- * Axon servo settings shared by the turret, flower mech and gate.
+ * Axon servo settings (used by the gate; shared by any other Axon servo added later).
  * Edit values here, then rebuild and redeploy. "PLACEHOLDER" = a guess still to be measured on the robot.
  * Fields are not final on purpose: some change while running and unit tests change some.
  */

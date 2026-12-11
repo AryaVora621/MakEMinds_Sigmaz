@@ -19,6 +19,8 @@ import robot.Robot;
  *       The flywheel is deliberately LEFT SPINNING on both normal end and cancel, so the next path keeps
  *       the shooter at speed. Call {@code robot.shooter.setSpinning(false)} (or {@code robot.stop()}) when
  *       a long non-shooting stretch follows.</li>
+ *   <li>The shooter is fixed to the chassis, so while it runs it also holds the robot on the spot, turned to the
+ *       aim heading ({@link ChassisAim}, through the Pedro follower). Do not run it in parallel with a path.</li>
  *   <li>Requirements: it drives the intake/transfer and the shooter. Do not run it in parallel with another
  *       command that writes the intake (last writer wins) or sets shooter targets.</li>
  * </ul>
@@ -36,6 +38,10 @@ public final class AutoAimStep {
         void stopIntake();
         /** Feed only when the robot may fire; returns true if feeding. */
         boolean feedIfReady();
+        /** Called once when the step starts: remember where the robot is so the chassis can turn on the spot. */
+        default void beginAim() { }
+        /** Called every tick: keep the chassis turned to the shot. */
+        default void holdAim() { }
     }
 
     private final Port port;
@@ -65,7 +71,10 @@ public final class AutoAimStep {
 
     public static AutoAimStep forRobot(final Robot robot, double timeoutS, boolean shootAfter) {
         Port p = new Port() {
-            @Override public boolean shooterPresent() { return robot != null && robot.shooter != null && robot.shooter.hasFlywheel(); }
+            private ChassisAim chassisAim;
+            @Override public void beginAim() { chassisAim = new ChassisAim(robot); }
+            @Override public void holdAim() { if (chassisAim != null) chassisAim.update(); }
+            @Override public boolean shooterPresent() { return robot != null && robot.shooter != null; }
             @Override public void setSpinning(boolean on) { robot.shooter.setSpinning(on); }
             @Override public boolean aimReady() { return robot.shooter.ready(); }
             @Override public void feed() { if (robot.intake != null) robot.intake.feed(); }
@@ -85,6 +94,7 @@ public final class AutoAimStep {
         initialized = true;
         if (port.shooterPresent()) {
             port.setSpinning(true);
+            port.beginAim();
         }
     }
 
@@ -97,6 +107,7 @@ public final class AutoAimStep {
             return;
         }
         double now = clockS.getAsDouble();
+        port.holdAim();
         if (inShootPhase) {
             if (!(now < shootEndS)) {
                 end(false);

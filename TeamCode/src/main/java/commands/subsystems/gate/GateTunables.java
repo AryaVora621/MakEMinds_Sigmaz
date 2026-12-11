@@ -9,13 +9,8 @@ public final class GateTunables {
     private GateTunables() {}
 
     /** ON/OFF SWITCH. false = never initialized: no hardware is looked up and nothing runs. */
-    public static boolean ENABLED = false;
+    public static boolean ENABLED = true;
 
-    // ---- hardware ----
-    /** Config name of the gate servo. */
-    public static String SERVO_NAME = "gate";               // PLACEHOLDER
-    /** Config name of the servo's analog feedback input. */
-    public static String FEEDBACK_NAME = "gateFeedback";    // PLACEHOLDER
 
     // ---- directions ----
     /** True to reverse the servo direction. */
@@ -23,9 +18,9 @@ public final class GateTunables {
 
     // ---- positions ----
     /** Servo angle when open, degrees. */
-    public static double OPEN_DEG = 90;                     // PLACEHOLDER
-    /** Servo angle when closed, degrees. */
-    public static double CLOSED_DEG = 0;                    // PLACEHOLDER
+    public static double OPEN_DEG = 0;
+    /** Servo angle when closed (arm extended, blocking), degrees. */
+    public static double CLOSED_DEG = 80;
 
     // ---- tolerances / timing ----
     /** Servo counts as at target within this many degrees. */

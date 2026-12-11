@@ -76,6 +76,27 @@ public class FlywheelPIDFTest {
         assertEquals(0.001 * 1000 / 12.5, new FlywheelPIDF().calculate(1000, 0, 12.5, 0.02), 1e-12);
     }
 
+    /** Error seen while kI is 0 must not be stored and then applied at once when kI is raised live. */
+    @Test
+    public void integralDoesNotWindUpWhileKiIsZero() {
+        FlywheelTunables.kS = 0;
+        FlywheelTunables.kV = 0;
+        FlywheelTunables.kA = 0;
+        FlywheelTunables.kP = 0;
+        FlywheelTunables.kD = 0;
+        FlywheelTunables.kI = 0;
+        FlywheelTunables.I_MAX_VOLTS = 2.0;
+
+        FlywheelPIDF pidf = new FlywheelPIDF();
+        for (int i = 0; i < 1000; i++) {
+            pidf.calculate(1000, 0, 12.0, 0.01);
+        }
+        FlywheelTunables.kI = 0.001;
+        // Only this loop's error * dt is integrated: 0.001 * (1000 * 0.01) volts, not the 2 V clamp.
+        double out = pidf.calculate(1000, 0, 12.0, 0.01);
+        assertEquals(0.001 * 1000 * 0.01 / 12.0, out, 1e-12);
+    }
+
     /** Positive kI behaves as before: integral bounded to +/- I_MAX_VOLTS / kI. */
     @Test
     public void positiveKiIntegralClampUnchanged() {

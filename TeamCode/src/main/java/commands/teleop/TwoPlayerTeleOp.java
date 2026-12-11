@@ -1,6 +1,5 @@
 package commands.teleop;
 
-import commands.subsystems.drivebase.Drivebase;
 import robot.Robot;
 
 /**
@@ -8,42 +7,31 @@ import robot.Robot;
  * Startup and the run loop are in {@link AllianceTeleOp}.
  *
  * BUTTON MAP
- *   INIT (before PLAY), gamepad1:
- *     BACK             send the turret to its centre (servo mid-travel); there is no encoder to re-zero
  *   RUN, gamepad1 (driver):
  *     left stick       drive / strafe
  *     right stick X    turn
+ *     left trigger     (held) AIM: the chassis turns to face the shot by itself (the turn stick is ignored while
+ *                      held; drive and strafe still work). The shooter is fixed to the chassis, so the robot must
+ *                      face the hive cell before it can fire.
  *     right bumper     intake + transfer forward
  *     left bumper      intake + transfer backward
  *   Notes: intake bumpers are ignored while gamepad2 right trigger is actually feeding.
  *   RUN, gamepad2 (operator):
- *     A                spin the flywheel up and keep aiming
+ *     A                spin the flywheel up (it keeps tracking the distance)
  *     B                stop the flywheel
- *     right trigger    (held) feed a ball as soon as the shot is ready (flywheel and turret at target, robot
+ *     right bumper     (held) open the gate, ready or not (does not run the intake)
+ *     right trigger    (held) feed a ball as soon as the shot is ready (flywheel at speed, robot
  *                      steady). The gate opens only while feeding; it is closed the rest of the time.
- *     Y                switch the carriage between pollen and nectar
- *     X                toggle the flower mechanism (rising edge; needs FlowerMechTunables.ENABLED);
- *                      when the flower mech is faulted, X clears the fault instead
- *     D-pad up/down    hive tipped: flip which cell is the aim target (RobotTunables.FAR_CELL_UP; rising edge)
+ *     D-pad up/down    only with RobotTunables.CELL_FROM_FIELD_SIDE off: hive tipped, flip the target cell
  *
- * Subsystems are switched on/off in their Tunables files; the shooter aims continuously from the live pose, so it
- * works while driving. The turret aims; the chassis is never auto-turned.
+ * Subsystems are switched on/off in their Tunables files; the shot is solved continuously from the live pose.
+ * Telemetry shows the aim error in degrees, so the driver can also line up by hand.
  */
 public abstract class TwoPlayerTeleOp extends AllianceTeleOp {
-    private boolean xWasDown;
     private boolean dpadWasDown;
-    private boolean yWasDown;
 
     @Override
     protected void controls(Robot robot) {
-        if (gamepad2.x && !xWasDown) {
-            robot.toggleFlower();
-        }
-        xWasDown = gamepad2.x;
-        if (gamepad2.y && !yWasDown) {
-            robot.togglePollenNectar();
-        }
-        yWasDown = gamepad2.y;
         boolean dpadDown = gamepad2.dpad_up || gamepad2.dpad_down;
         if (dpadDown && !dpadWasDown) {
             robot.toggleFarCellUp();   // hive tipped: gamepad2 D-pad up/down flips the aim cell
@@ -58,13 +46,11 @@ public abstract class TwoPlayerTeleOp extends AllianceTeleOp {
             }
         }
 
-        if (robot.drivebase != null) {
-            robot.drivebase.drive(
-                    Drivebase.logScale(-gamepad1.left_stick_y),
-                    Drivebase.logScale(gamepad1.left_stick_x),
-                    Drivebase.logScale(gamepad1.right_stick_x));
-        }
+        drive(robot, gamepad1.left_trigger > TeleOpTunables.TRIGGER_PRESS_THRESHOLD);
 
+        if (gamepad2.right_bumper) {
+            robot.forceGateOpen();
+        }
         if (!robot.feedIfReady(gamepad2.right_trigger > TeleOpTunables.TRIGGER_PRESS_THRESHOLD)) {
             if (robot.intake != null) {
                 if (gamepad1.right_bumper) {

@@ -1,7 +1,7 @@
 package commands.autonomous;
 
 /**
- * Hardware-free state machine for the autoAim autonomous command. It aligns flywheel and turret
+ * Hardware-free state machine for the autoAim autonomous command. It waits for the flywheel and the chassis aim
  * and turns the transfer on while aligning. Call update() every loop with the current time, whether the
  * shooter is available, and whether the aim is ready. Time is passed in, so this is unit-testable.
  *
@@ -75,7 +75,7 @@ public class AutoAimLogic {
      *
      * @param nowS            monotonic time in seconds
      * @param shooterAvailable whether the shooter subsystem is present and usable
-     * @param aimReady        whether flywheel and turret are both aligned
+     * @param aimReady        whether the flywheel is at speed and the chassis is aimed
      * @return the state for this loop
      */
     public Output update(double nowS, boolean shooterAvailable, boolean aimReady) {

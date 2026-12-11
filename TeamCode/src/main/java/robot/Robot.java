@@ -1,15 +1,5 @@
 package robot;
 
-import commands.subsystems.flower_mech.FlowerMechTunables;
-import commands.subsystems.flywheel.FlywheelTunables;
-import commands.subsystems.gate.GateTunables;
-import commands.subsystems.grouped_subsystems.shooter.ShooterTunables;
-import commands.subsystems.odom_pods.OdometryTunables;
-import commands.subsystems.pollen_nectar.PollenNectarSwitch;
-import commands.subsystems.pollen_nectar.PollenNectarTunables;
-import commands.subsystems.servo.AxonServoTunables;
-import commands.subsystems.turret.TurretTunables;
-import commands.teleop.TeleOpTunables;
 import com.pedropathing.geometry.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -28,29 +18,40 @@ import java.util.Locale;
 
 import commands.autonomous.AutoDrivebase;
 import commands.field.Alliance;
+import commands.field.FieldConstants;
 import commands.subsystems.drivebase.Drivebase;
-import commands.subsystems.turret.Turret;
-import commands.subsystems.flower_mech.FlowerMech;
+import commands.subsystems.flywheel.FlywheelTunables;
 import commands.subsystems.gate.Gate;
+import commands.subsystems.gate.GateTunables;
 import commands.subsystems.grouped_subsystems.intake_transfer.IntakeTransfer;
+import commands.subsystems.grouped_subsystems.shooter.AimAssist;
 import commands.subsystems.grouped_subsystems.shooter.Shooter;
-import commands.subsystems.limelight.Limelight;
-import commands.subsystems.turret.TurretAiming;
+import commands.subsystems.grouped_subsystems.shooter.ShooterTunables;
+import commands.subsystems.grouped_subsystems.shooter.ShotAiming;
+import commands.subsystems.odom_pods.OdometryTunables;
+import commands.subsystems.servo.AxonServoTunables;
+import commands.teleop.TeleOpTunables;
 
 /**
  * THE main robot file; both autonomous and teleop build the robot through it. Which subsystems exist is decided
  * by the ENABLED switch in each subsystem's Tunables file (see {@link Lineup}). A switched-off subsystem is never
  * constructed and its field here is null.
  *
+ * Subsystems: drivetrain, odometry (Pinpoint + Pedro follower), intake + transfer, flywheel shooter, gate.
+ * The shooter is fixed to the chassis: the robot aims by turning to face the shot ({@link #aimAssistTurn()} in
+ * teleop, the follower's heading hold in autonomous).
+ *
  * The drive motion profile is chosen in commands.autonomous.AutoDrivebase.
  *
- * Both subsystems share one pose source: the Pedro follower inside AutoDrivebase. The shooter reads
- * the follower's pose, velocity and yaw rate, so it keeps aiming correctly while autonomous paths
- * (profiled) or teleop driving move the robot. Call {@link #update()} once per loop.
+ * Everything shares one pose source: the Pedro follower inside AutoDrivebase. The shooter reads the follower's
+ * pose, velocity and yaw rate, so it keeps solving the shot while autonomous paths (profiled) or teleop driving
+ * move the robot. Call {@link #update()} once per loop.
  */
 public class Robot {
     /** Pose saved by {@link #stop()} (autonomous), so teleop can start where autonomous ended. */
     private static Pose savedPose = null;
+    /** The saved autonomous pose this robot started from, or null if it did not start from one. */
+    private Pose carriedPose;
 
     /** What was built. */
     public final Lineup lineup = Lineup.fromSettings();
@@ -58,11 +59,8 @@ public class Robot {
     public final AutoDrivebase auto;        // odometry + Pedro follower
     public final Drivebase drivebase;
     public final IntakeTransfer intake;     // null only if intake AND transfer are off
-    public final Shooter shooter;           // null only if flywheel AND turret are off
-    public final Limelight limelight;
-    public final FlowerMech flower;
+    public final Shooter shooter;           // null if the flywheel is off
     public final Gate gate;
-    public final PollenNectarSwitch pollenNectar;
 
     private double filteredAccel;
     /** Loop timing for telemetry: last, smoothed average and worst loop time in ms. */
@@ -86,37 +84,65 @@ public class Robot {
         auto = lineup.odometry ? new AutoDrivebase(hardwareMap, startPose) : null;
         drivebase = lineup.drivetrain ? new Drivebase(hardwareMap) : null;   // after the follower so its motor setup wins
         intake = lineup.intake || lineup.transfer ? new IntakeTransfer(hardwareMap, lineup.intake, lineup.transfer) : null;
-        shooter = lineup.flywheel || lineup.turret ? new Shooter(hardwareMap, lineup.flywheel, lineup.turret) : null;
-        limelight = lineup.limelight ? new Limelight(hardwareMap) : null;
-        // Servo mechanisms are fail-soft: a missing device gives null plus a "missing" telemetry line.
-        FlowerMech fl = null;
-        if (lineup.flower) {
-            try { fl = new FlowerMech(hardwareMap); } catch (RuntimeException e) { missing.append(" flower mech"); }
-        }
-        flower = fl;
+        shooter = lineup.flywheel ? new Shooter(hardwareMap) : null;
+        // The gate is fail-soft: a missing servo gives null plus a "missing" telemetry line.
         Gate g = null;
         if (lineup.gate) {
             try { g = new Gate(hardwareMap); } catch (RuntimeException e) { missing.append(" gate"); }
         }
         gate = g;
-        PollenNectarSwitch pn = null;
-        if (lineup.pollenNectar) {
-            try { pn = new PollenNectarSwitch(hardwareMap); } catch (RuntimeException e) { missing.append(" pollen/nectar switch"); }
+        selectCell(startPose);
+    }
+
+    /** With CELL_FROM_FIELD_SIDE on, points the target at the cell on the robot's side of the field. */
+    private static void selectCell(Pose pose) {
+        if (RobotTunables.CELL_FROM_FIELD_SIDE && pose != null) {
+            RobotTunables.FAR_CELL_UP = farSide(pose.getY(), RobotTunables.FAR_CELL_UP,
+                    RobotTunables.CELL_SIDE_HYSTERESIS_IN);
         }
-        pollenNectar = pn;
+    }
+
+    /** Pure: true on the far half of the field; keeps the current choice near the middle or for a NaN y. */
+    static boolean farSide(double y, boolean current, double hysteresisIn) {
+        if (y > FieldConstants.HIVE_CENTER_Y_IN + hysteresisIn) {
+            return true;
+        }
+        if (y < FieldConstants.HIVE_CENTER_Y_IN - hysteresisIn) {
+            return false;
+        }
+        return current;
     }
 
     /**
      * Starts at the pose autonomous ended on, or at fallbackPose if none was saved. The saved pose is used
      * once: a second teleop run (robot moved by hand in between) starts from fallbackPose, not a stale pose.
+     * An OpMode stopped during INIT never drove, so it must call {@link #returnCarriedPose()} to give it back.
      */
     public static Robot continuingFromAuto(HardwareMap hardwareMap, Pose fallbackPose) {
         Pose start = takeSavedPose();
-        if (start != null) {
-            // Auto -> teleop: keep the turret zero from autonomous (review finding: zero lost between opmodes).
-            TurretTunables.ZERO_MODE = Turret.ZeroMode.PERSIST_FROM_LAST_OPMODE;
+        Robot robot = new Robot(hardwareMap, start != null ? start : fallbackPose);
+        robot.carriedPose = start;
+        return robot;
+    }
+
+    /** True if this robot started from the pose autonomous saved, false if it used a given or fallback pose. */
+    public boolean startedFromAuto() {
+        return carriedPose != null;
+    }
+
+    /**
+     * Saves the autonomous pose this robot started from again, so the next teleop can use it. Call only when
+     * the OpMode was stopped during INIT. Does nothing if the robot did not start from an autonomous pose.
+     */
+    public void returnCarriedPose() {
+        restoreSavedPose(carriedPose);
+    }
+
+    /** Puts a pose taken by {@link #takeSavedPose()} back; null leaves the saved pose unchanged. */
+    static void restoreSavedPose(Pose carried) {
+        if (carried != null) {
+            savedPose = carried;
         }
-        return new Robot(hardwareMap, start != null ? start : fallbackPose);
     }
 
     /** Returns the pose saved by autonomous (or null) and clears it. */
@@ -148,12 +174,6 @@ public class Robot {
             filteredAccel = filterAccel(filteredAccel, ax, ay, RobotTunables.ACCEL_FILTER_ALPHA);
         }
 
-        if (limelight != null) {
-            limelight.update();
-        }
-        if (flower != null) {
-            flower.update();
-        }
         if (gate != null) {
             if (!fedThisLoop) {
                 gate.close();   // also covers callers that simply stop calling feedIfReady (autonomous)
@@ -161,18 +181,29 @@ public class Robot {
             fedThisLoop = false;
             gate.update();
         }
+        if (auto != null) {
+            selectCell(auto.getPose());
+        }
         if (shooter != null) {
-            shooter.update(auto.getPose(), auto.getVelocity(), auto.getAngularVelocity(), RobotTunables.ALLIANCE, RobotTunables.FAR_CELL_UP,
-                    limelight != null && limelight.isValid(), limelight != null ? limelight.getTx() : 0);
+            // Lineup guarantees odometry (auto) exists whenever the flywheel does.
+            shooter.update(auto.getPose(), auto.getVelocity(), auto.getAngularVelocity(), RobotTunables.ALLIANCE, RobotTunables.FAR_CELL_UP);
         }
     }
 
-    /** True when the shooter is ready and the robot is steady enough to fire accurately. */
+    /** True when the shooter is ready (at speed, chassis aimed; see ShotAiming.Solution#canFire) and the robot is steady enough to fire accurately. */
     public boolean readyToFire() {
         if (shooter == null || !shooter.ready()) {
             return false;
         }
         return RobotTunables.FIRE_MAX_ACCEL_IN_S2 <= 0 || filteredAccel <= RobotTunables.FIRE_MAX_ACCEL_IN_S2;
+    }
+
+    /** Holds the gate open this loop whether or not the shot is ready. Call before feedIfReady, which then leaves it open. */
+    public void forceGateOpen() {
+        if (gate != null) {
+            gate.open();
+            fedThisLoop = true;
+        }
     }
 
     /**
@@ -197,10 +228,30 @@ public class Robot {
             wasFeeding = true;
             return true;
         }
-        if (gate != null) {
+        if (gate != null && !fedThisLoop) {
             gate.close();
         }
         return false;
+    }
+
+    /**
+     * TeleOp aim assist: the turn power (Drivebase convention, clockwise positive) that turns the chassis toward
+     * the shot. Use it in place of the driver's turn stick while the aim button is held. 0 if there is no shooter
+     * or no direction to aim in, so the caller can fall back to the stick.
+     *
+     * It works even where there is no shot (too close, unmeasured geometry): the robot still turns to face the
+     * hive.
+     */
+    public double aimAssistTurn() {
+        if (!canAim()) {
+            return 0;
+        }
+        return AimAssist.turnCommand(shooter.getAimErrorDeg());
+    }
+
+    /** True if {@link #aimAssistTurn()} has a direction to turn toward. */
+    public boolean canAim() {
+        return shooter != null && shooter.hasAim();
     }
 
     /**
@@ -239,72 +290,36 @@ public class Robot {
         }
     }
 
-    /** Toggles the flower mechanism (null-safe); clears a fault first if it is faulted. */
-    public void toggleFlower() {
-        if (flower == null) {
-            return;
-        }
-        if (flower.isFaulted()) {
-            flower.clearFault();
-        } else {
-            flower.toggle();
-        }
-    }
-
-    /** Switches the carriage between pollen and nectar (null-safe). */
-    public void togglePollenNectar() {
-        if (pollenNectar != null) {
-            pollenNectar.toggle();
-        }
-    }
-
     /** Flips which hive cell is raised (the aim target). Wire to an operator button; the hive is bistable. */
     public void toggleFarCellUp() {
         RobotTunables.FAR_CELL_UP = !RobotTunables.FAR_CELL_UP;
     }
 
-    /** Makes the turret's current position 0 deg (null-safe: does nothing without a turret). */
-    public void rezeroTurret() {
-        if (shooter != null) {
-            shooter.rezeroTurret();
-        }
-    }
-
-    /** Where the turret zero came from, for telemetry. */
-    public String turretZeroSource() {
-        return shooter == null ? "no shooter" : shooter.turretZeroSource();
+    /** The hive cell currently targeted, for telemetry: "FAR" or "AUDIENCE". */
+    public static String raisedCellName() {
+        return RobotTunables.FAR_CELL_UP ? "FAR" : "AUDIENCE";
     }
 
     /** One line per unmeasured constant that is still at its default (for telemetry; testable). */
     public static List<String> placeholderWarnings() {
         Lineup on = Lineup.fromSettings();
-        boolean aims = on.flywheel || on.turret;
+        boolean aims = on.flywheel;
         List<String> w = new ArrayList<>();
         if (aims && ShooterTunables.EXIT_HEIGHT_IN == 12) w.add("ShooterTunables.EXIT_HEIGHT_IN (ball exit height)");
         if (aims && ShooterTunables.WHEEL_RADIUS_IN == 1.89) w.add("ShooterTunables.WHEEL_RADIUS_IN");
         if (aims && ShooterTunables.TRANSFER_EFFICIENCY == 0.45) w.add("ShooterTunables.TRANSFER_EFFICIENCY (calibrate)");
-        if (aims && ShooterTunables.PIVOT_OFFSET_X_IN == 0 && ShooterTunables.PIVOT_OFFSET_Y_IN == 0) w.add("ShooterTunables.PIVOT_OFFSET (turret pivot)");
         if (aims && ShooterTunables.LATENCY_S == 0.05) w.add("ShooterTunables.LATENCY_S");
+        if (aims && ShooterTunables.AIM_KP == 0.02 && ShooterTunables.AIM_MIN_POWER == 0.08) w.add("ShooterTunables.AIM_KP / AIM_MIN_POWER (Tune 09: Aim Assist)");
         if (on.odometry && OdometryTunables.PARALLEL_POD_OFFSET_IN == 0) w.add("OdometryTunables.PARALLEL_POD_OFFSET_IN");
         if (on.odometry && OdometryTunables.PERPENDICULAR_POD_OFFSET_IN == 0) w.add("OdometryTunables.PERPENDICULAR_POD_OFFSET_IN");
         if (aims && Arrays.equals(ShooterTunables.TABLE_DISTANCE_IN, new double[]{36, 108})
-                && Arrays.equals(ShooterTunables.TABLE_RPM, new double[]{2800, 3800})) w.add("ShooterTunables.TABLE_* (distance/rpm rows)");
-        if (on.turret && TurretTunables.CENTER_SERVO_DEG == 127.5) w.add("TurretTunables.CENTER_SERVO_DEG (servo angle for straight ahead)");
+                && Arrays.equals(ShooterTunables.TABLE_RPM, new double[]{2800, 3800})) w.add("ShooterTunables.TABLE_* (Tune 10: Shot Table)");
         if (on.flywheel && FlywheelTunables.TICKS_PER_REV == 28) w.add("FlywheelTunables.TICKS_PER_REV (confirm)");
+        if (on.flywheel && FlywheelTunables.kV == 0.0043 && FlywheelTunables.kS == 0.10) w.add("FlywheelTunables.kS / kV (Tune 04: Flywheel Feedforward)");
         if (TeleOpTunables.FALLBACK_X_IN == 72 && TeleOpTunables.FALLBACK_Y_IN == 12) w.add("TeleOpTunables.FALLBACK pose");
-        if ((on.turret || on.flower || on.gate) && !AxonServoTunables.FEEDBACK_CALIBRATED) w.add("AxonServoTunables.FEEDBACK_CALIBRATED=false (feedback not trusted)");
-        if (on.turret && TurretTunables.PERSIST_MAX_AGE_S == 300) w.add("TurretTunables.PERSIST_MAX_AGE_S");
-        if (on.flower && FlowerMechTunables.FAULT_GRACE_S == 1.0) w.add("FlowerMechTunables.FAULT_GRACE_S");
-        if (on.flywheel && FlywheelTunables.MOTOR_B_NAME.equals("flywheel2") && FlywheelTunables.MOTOR_B_REVERSED) w.add("FlywheelTunables.MOTOR_B_NAME / MOTOR_B_REVERSED (second flywheel motor)");
-        if (on.flower && FlowerMechTunables.A_DEPLOY_DEG == 120) w.add("FlowerMech deploy angles/dwell");
-        if (on.gate && GateTunables.OPEN_DEG == 90) w.add("GateTunables.OPEN_DEG/CLOSED_DEG");
-        if (on.turret && TurretTunables.ASSUMED_SPEED_DEG_PER_S == 250) w.add("TurretTunables.ASSUMED_SPEED_DEG_PER_S (measure turret speed)");
-        if (on.pollenNectar && (PollenNectarTunables.POLLEN_ONLY
-                ? PollenNectarTunables.POLLEN_MODE_SERVO_A == 0.5 && PollenNectarTunables.POLLEN_MODE_SERVO_B == 0.5
-                : PollenNectarTunables.POLLEN_MODE_SERVO_A == PollenNectarTunables.NECTAR_MODE_SERVO_A
-                && PollenNectarTunables.POLLEN_MODE_SERVO_B == PollenNectarTunables.NECTAR_MODE_SERVO_B)) {
-            w.add("PollenNectarTunables positions (still at the 0.5 defaults / both modes the same)");
-        }
+        if (on.gate && !AxonServoTunables.FEEDBACK_CALIBRATED) w.add("AxonServoTunables.FEEDBACK_CALIBRATED=false (gate feedback not trusted)");
+        if (on.flywheel && HardwareNames.FLYWHEEL_B.equals("flywheel2") && FlywheelTunables.MOTOR_B_REVERSED) w.add("HardwareNames.FLYWHEEL_B / FlywheelTunables.MOTOR_B_REVERSED (Tune 03: Flywheel Direction)");
+        if (on.gate && GateTunables.OPEN_DEG == 90 && GateTunables.CLOSED_DEG == 0) w.add("GateTunables.OPEN_DEG/CLOSED_DEG (Tune 06: Gate Zero)");
         return w;
     }
 
@@ -323,14 +338,14 @@ public class Robot {
                 boolean header = !f.exists() || f.length() == 0;
                 shotLog = new BufferedWriter(new FileWriter(f, true));
                 if (header) {
-                    shotLog.write("time_ms,x_in,y_in,heading_deg,distance_in,target_rpm,measured_rpm,launch_elev_deg,turret_deg,reachable,alliance\n");
+                    shotLog.write("time_ms,x_in,y_in,heading_deg,distance_in,target_rpm,measured_rpm,launch_elev_deg,aim_error_deg,reachable,alliance\n");
                 }
             }
             Pose p = auto.getPose();
-            TurretAiming.Solution s = shooter.getSolution();
+            ShotAiming.Solution s = shooter.getSolution();
             shotLog.write(String.format(Locale.US, "%d,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,%.2f,%.2f,%b,%s\n",
                     System.currentTimeMillis(), p.getX(), p.getY(), Math.toDegrees(p.getHeading()), s.distanceIn,
-                    s.rpm, shooter.hasFlywheel() ? shooter.getFlywheel().getRpm() : 0, s.launchElevDeg,shooter.getTurretAngleDeg(),
+                    s.rpm, shooter.getFlywheel().getRpm(), s.launchElevDeg, s.aimErrorDeg,
                     s.reachable, RobotTunables.ALLIANCE));
             shotLog.flush();
         } catch (Exception | LinkageError e) {
@@ -383,14 +398,12 @@ public class Robot {
         if (shooter != null) {
             try { shooter.stop(); } catch (RuntimeException ignored) { }
         }
-        if (limelight != null) {
-            try { limelight.stop(); } catch (RuntimeException ignored) { }
-        }
     }
 
     /** Adds the standard status lines to telemetry. */
     public void addTelemetry(Telemetry t) {
         t.addData("alliance", RobotTunables.ALLIANCE);
+        t.addData("target cell", raisedCellName());
         t.addData("subsystems on", lineup.summary());
         for (String b : lineup.blocked) {
             t.addData("NOT RUNNING", b);
@@ -417,43 +430,42 @@ public class Robot {
                     auto.getProfile().referenceAcceleration());
         }
         if (shooter != null) {
-            TurretAiming.Solution s = shooter.getSolution();
-            t.addData("shooter", shooter.configurationName());
-            t.addData("shot source", "%s (flywheel PIDF, turret on servos)", ShooterTunables.SHOT_SOURCE);
+            ShotAiming.Solution s = shooter.getSolution();
+            t.addData("shot source", "%s (flywheel PIDF, chassis aims)", ShooterTunables.SHOT_SOURCE);
             t.addData("shot status", s.statusText());
+            if (s.hasAim) {
+                t.addData("AIM ERROR (deg, + = turn left)", "%.1f  %s", s.aimErrorDeg,
+                        Shooter.isAimed(s.aimErrorDeg, ShooterTunables.HEADING_TOLERANCE_DEG) ? "FACING THE TARGET"
+                                : "not aimed (tolerance " + ShooterTunables.HEADING_TOLERANCE_DEG + ")");
+            }
             if (s.ok) {
                 t.addData(ShooterTunables.SHOT_SOURCE + " setpoint", "dist %.1f in, flight %.2f s%s", s.distanceIn, s.flightTimeS,
                         s.compensating ? " (moving)" : "");
-                t.addData("setpoint turret / launch elev / rpm", "%.1f deg / %.1f deg / %.0f", s.turretAngleDeg, s.launchElevDeg, s.rpm);
+                t.addData("setpoint heading / launch elev / rpm", "%.1f deg / %.1f deg / %.0f",
+                        Math.toDegrees(s.aimHeadingRad), s.launchElevDeg, s.rpm);
                 t.addData("entry angle", "%.1f deg", s.entryAngleDeg);
                 if (s.fromBehind) {
-                    t.addData("BLOCKED", "ball would arrive from behind the opening: move to the open side of the raised cell");
+                    t.addData(s.canFire() ? "WARNING" : "BLOCKED",
+                            "ball would arrive from behind the opening: move to the open side of the raised cell");
                 }
             } else {
-                t.addData("shot", "NO SOLUTION: " + s.reason);
+                t.addData("shot", "NO SOLUTION" + (s.canFire() ? " (shooting at table speed): " : ": ") + s.reason);
             }
-            if (shooter.hasFlywheel()) {
-                t.addData("flywheel rpm", "%.0f", shooter.getFlywheel().getRpm());
-            }
+            t.addData("flywheel rpm (target / measured)", "%.0f / %.0f%s", shooter.getFlywheel().getTargetRpm(),
+                    shooter.getFlywheel().getRpm(), shooter.getFlywheel().isFaulted() ? "  RUN-AWAY GUARD" : "");
             t.addData("reachable / ready / fire-ok", "%b / %b / %b", s.reachable, shooter.ready(), readyToFire());
-            if (shooter.hasTurret()) {
-                t.addData("turret zero", shooter.turretZeroSource());
-            }
         }
-        if ((lineup.turret || lineup.flower || lineup.gate) && !AxonServoTunables.FEEDBACK_CALIBRATED) {
+        if (lineup.gate && !AxonServoTunables.FEEDBACK_CALIBRATED) {
             t.addLine("Axon feedback: UNCALIBRATED (using commanded angles)");
         }
         if (missing.length() > 0) {
             t.addData("missing", missing.toString().trim());
         }
-        if (flower != null) {
-            t.addData("flower mech", "%s%s", flower.getState(), flower.isFaulted() ? " FAULTED (gp2 X clears)" : "");
+        if (intake != null) {
+            t.addData("intake + transfer", intake.isFeeding() ? "FEEDING" : intake.isReversing() ? "BACKWARD" : intake.isRunning() ? "forward" : "stopped");
         }
         if (gate != null) {
             t.addData("gate", "%s%s", gate.isOpen() ? "OPEN" : "CLOSED", gate.isStalled() ? " FAULTED (stalled)" : "");
-        }
-        if (pollenNectar != null) {
-            t.addData("carriage", pollenNectar.isNectar() ? "NECTAR" : "POLLEN");
         }
         if (RobotTunables.SHOW_PLACEHOLDER_WARNINGS) {
             List<String> warnings = placeholderWarnings();

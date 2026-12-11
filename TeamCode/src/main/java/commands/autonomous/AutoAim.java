@@ -7,9 +7,6 @@ import robot.Robot;
 /**
  * Blocking autoAim command for LinearOpMode autonomous routines.
  *
- * <p>It is the Robot-side counterpart of the simulator's {@code autoAim} palette command (command type
- * {@code 'autoAim'} with boolean {@code shootAfter}); see {@code field_sim/web/js/autoaim_cmd.js}.
- *
  * <p>Usage example:
  * <pre>{@code
  * public void runOpMode() {
@@ -29,25 +26,26 @@ import robot.Robot;
  *
  * <p>Semantics:
  * <ul>
- *   <li>Aim targets come from the existing solver, {@code TurretAiming} / {@code ShotSolver}, which
+ *   <li>Aim targets come from the existing solver, {@code ShotAiming} / {@code ShotSolver}, which
  *       {@code Shooter.update} already calls each loop via {@code robot.update()}. AutoAim does not
- *       duplicate the solver. It only sets the flywheel spinning.</li>
- *   <li>Aligns the flywheel RPM and the turret, both through {@code Shooter.update} (no hood on this robot).</li>
+ *       duplicate the solver. It sets the flywheel spinning and turns the chassis.</li>
+ *   <li>The shooter is fixed to the chassis: {@link ChassisAim} holds the robot where it stopped, turned to
+ *       the solved aim heading (through the Pedro follower). There is no hood on this robot.</li>
  *   <li>Turns the transfer on by calling {@code robot.intake.feed()} (intake and transfer forward) each
  *       loop while waiting, when {@link AutoAimTunables#TRANSFER_ON_START} is true. Otherwise it stops
  *       the intake until the logic turns transfer on.</li>
  *   <li>Finishes when {@code Shooter.ready()} is true. That covers the spinning flag, a valid and
- *       reachable solution, the flywheel at target, and the turret at target when a turret is present.
+ *       reachable solution, the flywheel at target, and the chassis within the heading tolerance.
  *       It does not repeat those checks.</li>
  *   <li>The timeout guarantees auto never hangs. After {@code timeoutS} seconds the loop ends with
  *       {@code aimed=false} even if the shooter never becomes ready. A value {@code <= 0} uses
  *       {@link AutoAimTunables#TIMEOUT_S}. The loop also ends if the OpMode stops.</li>
- *   <li>If {@code shootAfter} is false, the intake is stopped on exit. The flywheel keeps spinning and
- *       aimed so the next path can keep driving. {@code robot.stop()} is NOT called.</li>
+ *   <li>If {@code shootAfter} is false, the intake is stopped on exit. The flywheel keeps spinning
+ *       so the next path can keep driving. {@code robot.stop()} is NOT called.</li>
  *   <li>If {@code shootAfter} is true, a second loop runs for at most
  *       {@link AutoAimTunables#SHOOT_AFTER_MAX_S} seconds. Each loop it calls
  *       {@code robot.feedIfReady(true)}. That feeds only when {@code Robot.readyToFire()} allows, and
- *       otherwise stops the intake. The shooter keeps tracking during this phase. The intake
+ *       otherwise stops the intake. The chassis keeps holding the aim during this phase. The intake
  *       is stopped before returning. This loop is bounded too, so it cannot hang.</li>
  * </ul>
  *
@@ -84,10 +82,11 @@ public final class AutoAim {
      */
     public static boolean run(Robot robot, BooleanSupplier opModeActive, double timeoutS, boolean shootAfter,
                               Runnable perLoop) {
-        if (robot == null || robot.shooter == null || !robot.shooter.hasFlywheel()) {
+        if (robot == null || robot.shooter == null) {
             return false;
         }
         robot.shooter.setSpinning(true);
+        ChassisAim chassisAim = new ChassisAim(robot);
 
         double effectiveTimeoutS = !(timeoutS > 0) ? AutoAimTunables.TIMEOUT_S : timeoutS;
         AutoAimLogic logic = new AutoAimLogic(effectiveTimeoutS, shootAfter, AutoAimTunables.TRANSFER_ON_START);
@@ -96,6 +95,7 @@ public final class AutoAim {
         try {
             while (opModeActive.getAsBoolean()) {
                 robot.update();
+                chassisAim.update();
                 boolean aimReady = robot.shooter.ready();
                 AutoAimLogic.Output out = logic.update(System.nanoTime() / 1e9, true, aimReady);
                 if (out.transferOn) {
@@ -121,6 +121,7 @@ public final class AutoAim {
             double endS = System.nanoTime() / 1e9 + AutoAimTunables.SHOOT_AFTER_MAX_S;
             while (opModeActive.getAsBoolean() && System.nanoTime() / 1e9 < endS) {
                 robot.update();
+                chassisAim.update();
                 if (!robot.feedIfReady(true)) {
                     stopIntake(robot);
                 }

@@ -10,7 +10,7 @@ import java.util.List;
  *
  * Units: inches, seconds, radians, Pedro frame (x right, y up, heading CCW from +x). No hardware.
  *
- * Model: the ball leaves the turret pivot P at height z0 with launch velocity u relative to the robot,
+ * Model: the ball leaves the launch point P at height z0 with launch velocity u relative to the robot,
  * so its ground velocity is v_s + u_h (v_s = pivot velocity, including the spin of the chassis). It
  * flies a parabola under gravity and must pass through the target point (X, Y, Z) at flight time T.
  * Given one extra requirement (entry angle, hood angle, launch speed, or minimum speed) the flight
@@ -42,7 +42,7 @@ public final class ShotSolver {
     public static final class Input {
         public double x, y, heading;          // robot pose (in, in, rad)
         public double vx, vy, omega;          // robot field velocity (in/s) and yaw rate (rad/s)
-        public double pivotOffsetX, pivotOffsetY;   // turret pivot in the robot frame (+x forward, +y left), in
+        public double pivotOffsetX, pivotOffsetY;   // launch point in the robot frame (+x forward, +y left), in
         public double exitHeight;             // ball exit height above the tiles, in
         public double targetX, targetY, targetZ;
         public boolean allowRising;           // accept shots that reach the target height still rising
@@ -57,7 +57,7 @@ public final class ShotSolver {
         public double launchSpeedInS;         // relative to the robot
         public double elevationRad;           // launch elevation above horizontal
         public double azimuthRad;             // field-frame direction of the horizontal launch velocity
-        public double turretRad;              // azimuth minus robot heading, wrapped to (-pi, pi]
+        public double bearingRad;              // azimuth minus robot heading, wrapped to (-pi, pi]
         public double entryAngleRad;          // descent angle at the target
         public double distanceIn;             // horizontal pivot-to-target distance
         public double pivotX, pivotY;
@@ -172,7 +172,7 @@ public final class ShotSolver {
         out.launchSpeedInS = Math.hypot(uhm, uz);
         out.elevationRad = Math.atan2(uz, uhm);
         out.azimuthRad = Math.atan2(uhy, uhx);
-        out.turretRad = wrap(out.azimuthRad - p.heading);
+        out.bearingRad = wrap(out.azimuthRad - p.heading);
         out.entryAngleRad = Math.atan2(0.5 * G_IN_S2 * t * t - h, d);
 
         // Independent forward check: fly the ball and measure the miss.

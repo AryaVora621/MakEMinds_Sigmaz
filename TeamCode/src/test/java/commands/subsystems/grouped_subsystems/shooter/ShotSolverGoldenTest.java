@@ -13,7 +13,7 @@ import org.junit.Test;
  * Core.solve(p, mode, param, branch) with the same inputs as used here (mapping: x,y; psi = heading;
  * vx,vy; om = omega; rx,ry = pivot offset; z0 = exit height 14.0; X,Y,Z = target; allow_rising;
  * JS modes gamma/theta/speed/minspeed = ENTRY_ANGLE/HOOD_ANGLE/SPEED/MIN_SPEED; branch low/high = Arc).
- * The JS result fields T, speed, elev, az, turret, gamma were printed with full double precision
+ * The JS result fields T, speed, elev, az, bearing, gamma were printed with full double precision
  * (String(number)) and pasted below. The Java solver was run on the same inputs separately and agreed
  * with the JS values to about 1e-13 (the tolerance here is 1e-9). Reason strings are not compared.
  *
@@ -47,13 +47,13 @@ public class ShotSolverGoldenTest {
     }
 
     private static void check(ShotSolver.Result r, double flightTime, double speed, double elevation,
-                              double azimuth, double turret, double entryAngle) {
+                              double azimuth, double bearing, double entryAngle) {
         assertEquals("ok (" + r.reason + ")", true, r.ok);
         assertEquals("flightTimeS", flightTime, r.flightTimeS, TOL);
         assertEquals("launchSpeedInS", speed, r.launchSpeedInS, TOL);
         assertEquals("elevationRad", elevation, r.elevationRad, TOL);
         assertEquals("azimuthRad", azimuth, r.azimuthRad, TOL);
-        assertEquals("turretRad", turret, r.turretRad, TOL);
+        assertEquals("bearingRad", bearing, r.bearingRad, TOL);
         assertEquals("entryAngleRad", entryAngle, r.entryAngleRad, TOL);
     }
 

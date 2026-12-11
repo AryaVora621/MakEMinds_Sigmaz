@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.List;
 
+import commands.autonomous.ChassisAim;
 import commands.field.Alliance;
 import commands.subsystems.grouped_subsystems.shooter.ShooterTunables;
 import robot.HardwareCheck;
@@ -20,6 +21,9 @@ import robot.RobotTunables;
  *
  * One match clock covers everything: with RouteTunables.PARK_RESERVE_S left, the current step is dropped and the
  * robot drives to the loading zone. The end pose is saved so TeleOp starts where autonomous finished.
+ *
+ * Shooting: the shooter is fixed to the chassis, so at each SHOOT step the robot turns on the spot to the solved
+ * aim heading ({@link ChassisAim}) while the flywheel spins up, then feeds.
  */
 public abstract class RouteAuto extends LinearOpMode {
 
@@ -67,8 +71,7 @@ public abstract class RouteAuto extends LinearOpMode {
                 telemetry.addData("place the robot at (x, y, deg)", "%.1f, %.1f, %.0f",
                         start[0], start[1], Math.toDegrees(start[2]));
                 if (routine() != Routes.Routine.PARK) {
-                    telemetry.addData("shot source", "%s (PHYSICS with unmeasured geometry will not fire here: use TABLE)",
-                            ShooterTunables.SHOT_SOURCE);
+                    telemetry.addData("shot source", ShooterTunables.SHOT_SOURCE);
                 }
                 telemetry.update();
             }
@@ -77,11 +80,13 @@ public abstract class RouteAuto extends LinearOpMode {
             }
             match.reset();
 
+            boolean previousShotSucceeded = false;
             for (Routes.Step step : steps) {
                 if (!opModeIsActive()) {
                     break;
                 }
-                if (step.kind != Routes.Kind.PARK && (outOfTime() || shotFailed)) {
+                if (skip(step.kind, outOfTime(), shotFailed, previousShotSucceeded)) {
+                    previousShotSucceeded = false;
                     continue;                       // skip ahead to PARK
                 }
                 stage = step.kind.name();
@@ -90,10 +95,7 @@ public abstract class RouteAuto extends LinearOpMode {
                         drive(step.points, RouteTunables.DRIVE_POWER, true);
                         break;
                     case COLLECT:
-                        collect(step.points, false);
-                        break;
-                    case COLLECT_FLOWER:
-                        collect(step.points, true);
+                        collect(step.points);
                         break;
                     case SHOOT:
                         shotFailed = !shoot();
@@ -111,6 +113,7 @@ public abstract class RouteAuto extends LinearOpMode {
                                 RouteTunables.DRIVE_POWER, false);
                         break;
                 }
+                previousShotSucceeded = step.kind == Routes.Kind.SHOOT && !shotFailed;
             }
             stage = "done";
             while (opModeIsActive()) {
@@ -119,6 +122,21 @@ public abstract class RouteAuto extends LinearOpMode {
         } finally {
             robot.stop();                           // saves the pose for TeleOp
         }
+    }
+
+    /**
+     * Whether to pass over a step. PARK always runs. TIPPED only records the SHOOT just before it, so it runs if that
+     * shot ran and succeeded, even when the clock ran out during it. Everything else stops once out of time or after a
+     * failed shot.
+     */
+    static boolean skip(Routes.Kind kind, boolean outOfTime, boolean shotFailed, boolean previousShotSucceeded) {
+        if (kind == Routes.Kind.PARK) {
+            return false;
+        }
+        if (kind == Routes.Kind.TIPPED) {
+            return !previousShotSucceeded;
+        }
+        return outOfTime || shotFailed;
     }
 
     private boolean outOfTime() {
@@ -162,33 +180,29 @@ public abstract class RouteAuto extends LinearOpMode {
         }
     }
 
-    private void collect(List<double[]> points, boolean flower) {
+    /** Drives through the points with the intake and transfer running, then dwells a moment. */
+    private void collect(List<double[]> points) {
         if (robot.intake != null) {
             robot.intake.forward();                 // the closed gate keeps balls out of the shooter
         }
         drive(points, RouteTunables.COLLECT_POWER, true);
-        if (flower && robot.flower != null && !outOfTime()) {
-            robot.flower.deploy();                  // once there: the arm lowers, dwells and stows by itself
-            while (opModeIsActive() && !outOfTime() && robot.flower.isBusy()) {
-                tick();
-            }
-        }
         ElapsedTime dwell = new ElapsedTime();
         while (opModeIsActive() && !outOfTime() && dwell.seconds() < RouteTunables.COLLECT_DWELL_S) {
             tick();
         }
-        if (flower && robot.flower != null) {
-            robot.flower.stow();                    // in case the clock cut the cycle short
-        }
         stopIntake();
     }
 
-    /** Spins up, waits for the shot, then feeds for FEED_S in total. False if it fed less than half of that. */
+    /**
+     * Turns the chassis to the aim heading while the flywheel spins up, waits for the shot, then feeds for FEED_S
+     * in total. False if it fed less than half of that.
+     */
     private boolean shoot() {
-        if (robot.shooter == null || !robot.shooter.hasFlywheel()) {
+        if (robot.shooter == null) {
             return false;
         }
         robot.shooter.setSpinning(true);
+        ChassisAim aim = new ChassisAim(robot);
         ElapsedTime total = new ElapsedTime();
         ElapsedTime loop = new ElapsedTime();
         double fed = 0;
@@ -200,6 +214,7 @@ public abstract class RouteAuto extends LinearOpMode {
             }
             loop.reset();
             tick();
+            aim.update();                           // hold this spot, facing the shot
             feeding = robot.feedIfReady(true);
             if (!feeding) {
                 stopIntake();

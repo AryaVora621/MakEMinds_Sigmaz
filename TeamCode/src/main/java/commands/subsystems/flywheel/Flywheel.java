@@ -1,5 +1,6 @@
 package commands.subsystems.flywheel;
 
+import robot.HardwareNames;
 import commands.subsystems.grouped_subsystems.shooter.ShooterTunables;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -39,11 +40,11 @@ public class Flywheel {
     private boolean faulted;
 
     public Flywheel(HardwareMap hardwareMap) {
-        motor = initMotor(hardwareMap, FlywheelTunables.MOTOR_NAME, FlywheelTunables.MOTOR_REVERSED);
+        motor = initMotor(hardwareMap, HardwareNames.FLYWHEEL, FlywheelTunables.MOTOR_REVERSED);
         // The second motor name is still a PLACEHOLDER: a wrong name must not take the whole shooter down.
         DcMotorEx b = null;
         try {
-            b = initMotor(hardwareMap, FlywheelTunables.MOTOR_B_NAME, FlywheelTunables.MOTOR_B_REVERSED);
+            b = initMotor(hardwareMap, HardwareNames.FLYWHEEL_B, FlywheelTunables.MOTOR_B_REVERSED);
         } catch (RuntimeException e) {
             b = null;
         }

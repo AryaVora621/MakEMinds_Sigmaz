@@ -1,9 +1,9 @@
 package commands.subsystems.grouped_subsystems.shooter;
 
-import commands.subsystems.turret.TurretAiming.ShotSource;
+import commands.subsystems.grouped_subsystems.shooter.ShotAiming.ShotSource;
 
 /**
- * Shot aiming settings: tolerances, distance table and ballistic model.
+ * Shot aiming settings: tolerances, chassis aim assist, distance table and ballistic model.
  * Edit values here, then rebuild and redeploy. "PLACEHOLDER" = a guess still to be measured on the robot.
  * Fields are not final on purpose: some change while running and unit tests change some.
  */
@@ -13,28 +13,38 @@ public final class ShooterTunables {
     // ================= Shooter =================
 
     // ---- tolerances ----
-    /** Chassis heading must be within this of the aim direction to count as aimed (turretless robots), degrees. */
+    /** Chassis heading must be within this of the aim direction to count as aimed, degrees. */
     public static double HEADING_TOLERANCE_DEG = 3;
+    /** TeleOp only: true = the gate waits until the chassis is within HEADING_TOLERANCE_DEG. Autonomous always waits. */
+    public static boolean TELEOP_REQUIRES_AIM = false;
+
+    // ================= AimAssist (TeleOp: hold the aim button and the chassis turns to the shot) =================
+    // Tune with the "Tune 09: Aim Assist" OpMode.
+    /** Turn power per degree of aim error. PLACEHOLDER. */
+    public static double AIM_KP = 0.02;                       // PLACEHOLDER
+    /** Smallest turn power that still moves the robot. PLACEHOLDER. */
+    public static double AIM_MIN_POWER = 0.08;                // PLACEHOLDER
+    /** Cap on the aim-assist turn power. */
+    public static double AIM_MAX_POWER = 0.6;
+    /** Inside this error the aim assist stops turning (keep it below HEADING_TOLERANCE_DEG), degrees. */
+    public static double AIM_DEADBAND_DEG = 1.0;
 
     // ================= ShotTable =================
 
     // ---- table (same number of rows in both arrays, nearest first) ----
-    /** Distance from the turret to the aim point (inches), nearest first. PLACEHOLDER. */
+    // Fill in with the "Tune 10: Shot Table" OpMode.
+    /** Distance from the robot to the aim point (inches), nearest first. PLACEHOLDER. */
     public static double[] TABLE_DISTANCE_IN = {36, 108};
     /** Flywheel RPM at each distance. PLACEHOLDER. */
     public static double[] TABLE_RPM = {2800, 3800};
 
-    // ================= TurretAiming =================
+    // ================= ShotAiming =================
 
     // ---- shot source ----
     /** PHYSICS = ballistic solver, TABLE = measured distance table (ShotTable). This is the ONE place to choose it. */
     public static ShotSource SHOT_SOURCE = ShotSource.PHYSICS;
 
     // ---- geometry ----
-    /** Turret pivot offset from robot centre, robot frame +x forward (inches). */
-    public static double PIVOT_OFFSET_X_IN = 0;
-    /** Turret pivot offset from robot centre, robot frame +y left (inches). */
-    public static double PIVOT_OFFSET_Y_IN = 0;
     /** Ball exit height above the tiles (inches). PLACEHOLDER: measure. */
     public static double EXIT_HEIGHT_IN = 12;                 // PLACEHOLDER
 
@@ -57,7 +67,7 @@ public final class ShooterTunables {
     // ---- latency compensation ----
     /** Advance pose by velocity * LATENCY_S before solving. */
     public static boolean USE_LATENCY_COMPENSATION = true;
-    /** Odometry loop + turret lag (seconds). Measure. */
+    /** Odometry loop + flywheel/feed lag (seconds). Measure. */
     public static double LATENCY_S = 0.05;
 
     // ---- shoot on the move ----
@@ -65,14 +75,4 @@ public final class ShooterTunables {
     public static boolean USE_SHOOT_ON_THE_MOVE = true;
     /** Below this speed the robot counts as stationary (in/s). */
     public static double MIN_MOVE_SPEED_IN_S = 4;
-
-    // ---- vision trim (camera on the turret, boresighted: tx IS the turret error) ----
-    /** Apply camera tx trim to the turret angle. */
-    public static boolean USE_VISION_TRIM = true;
-    /** Degrees of turret trim per degree of tx. */
-    public static double VISION_KP = 0.5;
-    /** Sign applied to tx; flip to +1 if a robot test shows the opposite. */
-    public static double VISION_TX_SIGN = -1;
-    /** A bad read can never move the turret more than this (degrees). */
-    public static double MAX_VISION_TRIM_DEG = 5;
 }

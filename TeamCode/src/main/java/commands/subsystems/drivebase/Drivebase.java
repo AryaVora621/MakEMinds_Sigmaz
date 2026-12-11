@@ -1,5 +1,6 @@
 package commands.subsystems.drivebase;
 
+import robot.HardwareNames;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -14,10 +15,10 @@ public class Drivebase {
     public Drivebase(HardwareMap hardwareMap) {
         // Names and directions come from DrivetrainTunables (single source of truth; pedroPathing.Constants
         // builds Pedro driveConstants from the same values, and Pedro re-applies them on every update()).
-        frontLeft = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.FRONT_LEFT_NAME);
-        frontRight = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.FRONT_RIGHT_NAME);
-        backLeft = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.BACK_LEFT_NAME);
-        backRight = hardwareMap.get(DcMotorEx.class, DrivetrainTunables.BACK_RIGHT_NAME);
+        frontLeft = hardwareMap.get(DcMotorEx.class, HardwareNames.FRONT_LEFT);
+        frontRight = hardwareMap.get(DcMotorEx.class, HardwareNames.FRONT_RIGHT);
+        backLeft = hardwareMap.get(DcMotorEx.class, HardwareNames.BACK_LEFT);
+        backRight = hardwareMap.get(DcMotorEx.class, HardwareNames.BACK_RIGHT);
 
         frontLeft.setDirection(DrivetrainTunables.FRONT_LEFT_DIRECTION);
         backLeft.setDirection(DrivetrainTunables.BACK_LEFT_DIRECTION);

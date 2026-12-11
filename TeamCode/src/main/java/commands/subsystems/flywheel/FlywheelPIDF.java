@@ -22,11 +22,14 @@ public class FlywheelPIDF implements FlywheelController {
         double targetRate = first ? 0 : (target - lastTarget) / dt;
         double errorRate = first ? 0 : (error - lastError) / dt;
 
-        integral += error * dt;
         if (FlywheelTunables.kI != 0) {
+            integral += error * dt;
             // fix: negative kI inverted the clamp bounds and pinned the integral; use |kI| (java-pedro deferred #13)
             double lim = FlywheelTunables.I_MAX_VOLTS / Math.abs(FlywheelTunables.kI);
             integral = Math.max(-lim, Math.min(lim, integral));
+        } else {
+            // No accumulation while kI is off, so raising it live does not apply a stored integral all at once.
+            integral = 0;
         }
 
         double volts = FlywheelTunables.kS * Math.signum(target) + FlywheelTunables.kV * target + FlywheelTunables.kA * targetRate

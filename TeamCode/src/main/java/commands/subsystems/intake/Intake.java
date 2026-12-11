@@ -1,5 +1,6 @@
 package commands.subsystems.intake;
 
+import robot.HardwareNames;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -11,7 +12,7 @@ public class Intake {
     private final DcMotorEx motor;
 
     public Intake(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, IntakeTunables.MOTOR_NAME);
+        motor = hardwareMap.get(DcMotorEx.class, HardwareNames.INTAKE);
         motor.setDirection(IntakeTunables.MOTOR_REVERSED
                 ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);

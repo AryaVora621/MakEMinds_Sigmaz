@@ -10,11 +10,13 @@ import commands.field.FieldConstants;
  * The autonomous routines as plain lists of steps (no hardware, no Pedro), so they can be unit tested.
  * {@link RouteAuto} runs them.
  *
- * A hive tips at about 8 pollen and the robot holds 4. The routines ASSUME each tip happens after these loads:
- *   tip 1  the 4 preloaded pollen (on top of the nectar already in the raised cell)
- *   tip 2  far flower + side flower
+ * A hive tips at about 8 balls and the robot holds 4. The routines ASSUME each tip happens after these loads:
+ *   tip 1  the 4 preloaded balls (on top of what is already in the raised cell)
+ *   tip 2  side pickup + far pickup
  *   tip 3  garden + balls left on the floor by the first tip
  * There is no sensor for a tip: the robot just switches to the other cell after the planned loads.
+ *
+ * This robot collects only with its intake (intake + transfer running while it drives through a pickup).
  */
 public final class Routes {
     private Routes() {}
@@ -24,10 +26,9 @@ public final class Routes {
     public enum Kind {
         /** Drive through the points. */
         DRIVE,
-        /** Drive through the points with the intake running. */
+        /** Drive through the points with the intake and transfer running. */
         COLLECT,
-        /** COLLECT with the flower arm deployed. */
-        COLLECT_FLOWER,
+        /** Turn to the aim heading, spin up and feed. */
         SHOOT,
         /** The hive is assumed to have tipped: aim at the other cell from now on. */
         TIPPED,
@@ -68,15 +69,16 @@ public final class Routes {
             add(s, alliance, Kind.PARK, RouteTunables.PARK_VIA, RouteTunables.PARK);
             return s;
         }
-        // ---- tip 1: the preload is shot from the start (audience cell up; the start is on its open side) ----
+        // ---- tip 1: move off the wall, face the audience cell and shoot the preload ----
+        add(s, alliance, Kind.DRIVE, RouteTunables.SHOOT_START_VIA, RouteTunables.SHOOT_START);
         add(s, alliance, Kind.SHOOT);
         add(s, alliance, Kind.TIPPED);
         if (routine != Routine.ONE_TIP) {
-            // ---- tip 2: far cell is up. Side flower, then both far-side stops ----
-            add(s, alliance, Kind.COLLECT_FLOWER, RouteTunables.SIDE_FLOWER);
+            // ---- tip 2: far cell is up. Side pickup, then both far-side stops ----
+            add(s, alliance, Kind.COLLECT, RouteTunables.SIDE_PICKUP);
             add(s, alliance, Kind.DRIVE, RouteTunables.SHOOT_FAR_A);
             add(s, alliance, Kind.SHOOT);
-            add(s, alliance, Kind.COLLECT_FLOWER, RouteTunables.FAR_FLOWER);
+            add(s, alliance, Kind.COLLECT, RouteTunables.FAR_PICKUP);
             add(s, alliance, Kind.DRIVE, RouteTunables.SHOOT_FAR_B);
             add(s, alliance, Kind.SHOOT);
             add(s, alliance, Kind.TIPPED);
@@ -85,7 +87,7 @@ public final class Routes {
             // ---- tip 3: audience cell is up again ----
             add(s, alliance, Kind.DRIVE, RouteTunables.GARDEN_VIA, RouteTunables.GARDEN_APPROACH);
             add(s, alliance, Kind.COLLECT, RouteTunables.GARDEN);
-            add(s, alliance, Kind.DRIVE, RouteTunables.SHOOT_AUDIENCE_A);
+            add(s, alliance, Kind.DRIVE, RouteTunables.GARDEN_EXIT, RouteTunables.SHOOT_AUDIENCE_A);
             add(s, alliance, Kind.SHOOT);
             add(s, alliance, Kind.DRIVE, RouteTunables.SWEEP_APPROACH);
             add(s, alliance, Kind.COLLECT, RouteTunables.SWEEP);

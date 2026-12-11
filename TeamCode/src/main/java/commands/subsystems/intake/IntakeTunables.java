@@ -13,9 +13,10 @@ public final class IntakeTunables {
 
 
     // ---- hardware ----
-    /** Config name of the intake motor in the Robot Controller configuration. */
-    public static String MOTOR_NAME = "intake";
-    /** True reverses the motor direction (default FORWARD). */
+    /**
+     * True reverses the motor direction (default FORWARD). "Forward" must pull balls IN, the same way the transfer
+     * moves them. Check with the "Tune 02: Intake + Transfer Direction" OpMode; it prints the value to put here.
+     */
     public static boolean MOTOR_REVERSED = false;
     /** True = BRAKE when power is 0; false = FLOAT (default). */
     public static boolean ZERO_POWER_BRAKE = false;

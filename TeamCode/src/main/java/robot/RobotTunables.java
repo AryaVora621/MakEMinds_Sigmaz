@@ -14,7 +14,14 @@ public final class RobotTunables {
     // ---- lineup ----
     /** Which alliance we shoot for (BLUE or RED). Red TeleOp and Blue TeleOp overwrite this when they start. */
     public static Alliance ALLIANCE = Alliance.BLUE;
-    /** Hive tip state: true = the far-side cell of our hive is raised (the target). Toggled at runtime by gamepad2 D-pad. */
+    /**
+     * true = aim at the cell on the half of the field the robot is on (no tracking, no buttons).
+     * false = track the raised cell: autonomous flips it after each tip, the driver flips it with the D-pad.
+     */
+    public static boolean CELL_FROM_FIELD_SIDE = true;
+    /** How far past the middle of the field (inches) the robot must be before the target switches sides. */
+    public static double CELL_SIDE_HYSTERESIS_IN = 2;
+    /** The target cell: true = the far-side cell of our hive. Set every loop when CELL_FROM_FIELD_SIDE is true. */
     public static boolean FAR_CELL_UP = true;
 
     // ---- fire steadiness ----

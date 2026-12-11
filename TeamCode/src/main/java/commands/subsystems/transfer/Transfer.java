@@ -1,5 +1,6 @@
 package commands.subsystems.transfer;
 
+import robot.HardwareNames;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -11,7 +12,7 @@ public class Transfer {
     private final DcMotorEx motor;
 
     public Transfer(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, TransferTunables.MOTOR_NAME);
+        motor = hardwareMap.get(DcMotorEx.class, HardwareNames.TRANSFER);
         motor.setDirection(TransferTunables.MOTOR_REVERSED
                 ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);

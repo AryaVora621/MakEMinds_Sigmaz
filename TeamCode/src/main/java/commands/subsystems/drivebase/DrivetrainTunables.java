@@ -11,19 +11,10 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 public final class DrivetrainTunables {
     private DrivetrainTunables() {}
 
-    /** ON/OFF SWITCH. false = no drive motors are used (this also turns off odometry, flywheel and turret). */
+    /** ON/OFF SWITCH. false = no drive motors are used (this also turns off odometry and the flywheel). */
     public static boolean ENABLED = true;
 
 
-    // ---- hardware names ----
-    /** Config name of the front-left drive motor. */
-    public static String FRONT_LEFT_NAME = "frontLeft";
-    /** Config name of the front-right drive motor. */
-    public static String FRONT_RIGHT_NAME = "frontRight";
-    /** Config name of the back-left drive motor. */
-    public static String BACK_LEFT_NAME = "backLeft";
-    /** Config name of the back-right drive motor. */
-    public static String BACK_RIGHT_NAME = "backRight";
 
     // ---- directions (flip one if that wheel spins backwards; check with the Drivetrain Test OpMode) ----
     /** Front-left motor direction. */

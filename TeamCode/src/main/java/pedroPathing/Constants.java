@@ -1,5 +1,6 @@
 package pedroPathing;
 
+import robot.HardwareNames;
 import commands.autonomous.PathFollowingTunables;
 import commands.subsystems.drivebase.DrivetrainTunables;
 import commands.subsystems.odom_pods.OdometryTunables;
@@ -27,17 +28,17 @@ public class Constants {
     public static FollowerConstants followerConstants = new FollowerConstants();
 
     public static MecanumConstants driveConstants = new MecanumConstants()
-            .leftFrontMotorName(DrivetrainTunables.FRONT_LEFT_NAME)
-            .leftRearMotorName(DrivetrainTunables.BACK_LEFT_NAME)
-            .rightFrontMotorName(DrivetrainTunables.FRONT_RIGHT_NAME)
-            .rightRearMotorName(DrivetrainTunables.BACK_RIGHT_NAME)
+            .leftFrontMotorName(HardwareNames.FRONT_LEFT)
+            .leftRearMotorName(HardwareNames.BACK_LEFT)
+            .rightFrontMotorName(HardwareNames.FRONT_RIGHT)
+            .rightRearMotorName(HardwareNames.BACK_RIGHT)
             .leftFrontMotorDirection(DrivetrainTunables.FRONT_LEFT_DIRECTION)
             .leftRearMotorDirection(DrivetrainTunables.BACK_LEFT_DIRECTION)
             .rightFrontMotorDirection(DrivetrainTunables.FRONT_RIGHT_DIRECTION)
             .rightRearMotorDirection(DrivetrainTunables.BACK_RIGHT_DIRECTION);
 
     public static PinpointConstants localizerConstants = new PinpointConstants()
-            .hardwareMapName(OdometryTunables.HARDWARE_NAME)
+            .hardwareMapName(HardwareNames.PINPOINT)
             .distanceUnit(DistanceUnit.INCH)
             .forwardPodY(OdometryTunables.PARALLEL_POD_OFFSET_IN)
             .strafePodX(OdometryTunables.PERPENDICULAR_POD_OFFSET_IN)

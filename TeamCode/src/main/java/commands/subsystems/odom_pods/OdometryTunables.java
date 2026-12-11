@@ -10,13 +10,11 @@ import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 public final class OdometryTunables {
     private OdometryTunables() {}
 
-    /** ON/OFF SWITCH. false = the Pinpoint and Pedro follower are not built (this also turns off flywheel and turret). */
+    /** ON/OFF SWITCH. false = the Pinpoint and Pedro follower are not built (this also turns off the flywheel). */
     public static boolean ENABLED = true;
 
 
     // ---- hardware ----
-    /** Config name of the Pinpoint computer. */
-    public static String HARDWARE_NAME = "pinPoint"; // matches the Control Hub config (case-sensitive)
     /** Pod hardware used (sets ticks per mm). */
     public static GoBildaPinpointDriver.GoBildaOdometryPods POD_TYPE =
             GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD;
